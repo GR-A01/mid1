@@ -43,6 +43,13 @@ input[type=file]{display:none}
 
 @media(max-width:900px){main{grid-template-columns:1fr;margin:14px auto;gap:13px;padding:0 10px}.panel{padding:12px;border-radius:17px}header{padding:13px 14px}.brand h1{font-size:22px}.square{font-size:clamp(24px,8vw,46px)}.board-wrap{padding:5px;border-radius:14px}.board{border-radius:5px}.board-tools button{flex:1 1 calc(50% - 8px);min-height:48px}.info-card{padding:12px}}
 .review-banner{display:flex;align-items:center;gap:12px;margin:0 0 14px;padding:13px 15px;border:1px solid #3c5a78;border-radius:15px;background:linear-gradient(110deg,#1a3553,#10243c);box-shadow:0 8px 22px #0003}.review-icon{width:58px;height:58px;flex:0 0 58px;border-radius:50%;display:grid;place-items:center;background:linear-gradient(145deg,#f1cb72,#d69b39);color:#18263a;font-size:34px;box-shadow:0 3px 12px #0004}.review-banner{background:linear-gradient(110deg,#fff,#eaf0f7);border-color:#d5dfeb;color:#1b2b40}.review-copy p{color:#40536a}.review-grade{background:#34465d;color:#fff}.review-copy{min-width:0;flex:1}.review-copy strong{display:block;font-size:15px}.review-copy p{margin:3px 0 0;color:#bdcddd;font-size:12px;line-height:1.55}.review-grade{flex:0 0 auto;padding:6px 10px;border-radius:8px;background:#34465d;color:#fff;font-size:12px;font-weight:800}.review-grade.blunder{background:#b9323b}.review-grade.mistake{background:#bd6c2b}.review-grade.inaccuracy{background:#b18b27;color:#172235}.review-grade.good{background:#2e8a5a}.board-wrap{position:relative}.best-arrow{position:absolute;inset:9px;width:calc(100% - 18px);height:calc(100% - 18px);pointer-events:none;overflow:visible;opacity:0;transition:opacity .18s;z-index:5}.best-arrow line{stroke-width:7}.best-arrow marker path{fill:#ff765f}.best-arrow.visible{opacity:.92}.review-actions{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:8px;margin:12px 0}.review-action{font-size:12px!important;padding:9px 6px!important;min-height:42px!important;background:linear-gradient(145deg,#304966,#20344d)!important;border-color:#48627d!important}.review-action.active{border-color:#e7bd65!important;color:#f5d78e!important;box-shadow:inset 0 0 0 1px #e7bd65}.move-timeline{display:flex;align-items:center;gap:7px;overflow-x:auto;overscroll-behavior-x:contain;padding:8px 2px 12px;margin:0 0 5px;scrollbar-width:thin;scrollbar-color:#48627d transparent;direction:ltr;min-height:52px}.timeline-empty{font-size:12px;color:var(--muted);direction:rtl;white-space:nowrap}.timeline-number{color:#91a8bf;font-size:11px;white-space:nowrap;margin-left:5px}.timeline-move{flex:0 0 auto;border:1px solid #354d67;background:#182a40;border-radius:8px;padding:7px 10px;min-height:34px;font:600 13px ui-monospace,monospace;color:#e7edf5}.timeline-move.black{background:#263b54}.timeline-move.current{border-color:#e7bd65;background:#594b31;color:#fff2c9;box-shadow:0 0 0 1px #e7bd6544}.timeline-move.blunder{border-color:#d84a52;color:#ff9a9e}.timeline-move.mistake{border-color:#d98742;color:#ffc18b}.timeline-move.inaccuracy{border-color:#c5a341;color:#f1d77f}.review-actions button:disabled{opacity:.35!important}.review-banner{direction:rtl}@media(max-width:760px){.review-banner{padding:11px 12px;margin-bottom:11px}.review-actions{gap:6px;grid-template-columns:repeat(2,minmax(0,1fr))}.review-action{font-size:11px!important;line-height:1.35}.move-timeline{margin-left:-3px;margin-right:-3px}.best-arrow{inset:5px;width:calc(100% - 10px);height:calc(100% - 10px)}}
+
+.ai-explain-box{margin:12px 0;padding:13px;background:#0d1726;border:1px solid #45617d;border-radius:13px}
+.ai-explain-box input{width:100%;margin:7px 0 9px;padding:11px;border-radius:10px;background:#0c1625;color:var(--text);border:1px solid #40536d;font:14px system-ui;direction:ltr;text-align:left}
+.ai-explain-box button{width:100%;margin-top:7px}
+.ai-explanation{white-space:pre-wrap;line-height:1.9;font-size:14px;color:#e8eef6;margin-top:12px;overflow-wrap:anywhere}
+.ai-explanation:empty{display:none}
+.ai-settings-note{font-size:12px;line-height:1.7;color:var(--muted);margin:7px 0}
 </style>
 </head>
 <body>
@@ -81,6 +88,15 @@ input[type=file]{display:none}
   <button class="primary" id="reanalyzeMove" disabled>إعادة تحليل النقلة المحددة</button>
   <div class="analysis-result" id="deepAnalysisResult">اختر نقلة من شريط النقلات، ثم أعد تحليلها بالعمق الذي تريده.</div>
  </div>
+ <div class="analysis-box ai-explain-box" id="aiReviewBox">
+  <h3 class="section-title">🤖 شرح النقلة بالذكاء الاصطناعي</h3>
+  <label for="aiEndpoint" class="note">عنوان خادم KASHAFF الآمن</label>
+  <input id="aiEndpoint" type="url" inputmode="url" autocomplete="url" placeholder="https://kashaff-ai.example.workers.dev" aria-label="عنوان خادم شرح النقلات">
+  <button id="saveAiEndpoint" type="button">حفظ عنوان الخادم</button>
+  <p class="ai-settings-note">أدخل عنوان Cloudflare Worker بعد نشره. لا تضع مفتاح OpenAI هنا؛ المفتاح يبقى محفوظًا في الخادم.</p>
+  <button class="primary" id="explainMove" type="button">اشرح لي النقلة الحالية</button>
+  <div class="ai-explanation" id="aiExplanation" role="status" aria-live="polite"></div>
+ </div>
  <div class="info-card">المحرك: <strong id="engine">Stockfish 19 Lite</strong><br>النقلة المعروضة: <strong id="current">بداية المباراة</strong></div>
  <h3 class="section-title">☷ سجل النقلات</h3><div class="moves" id="moves">لم يتم تحميل مباراة بعد.</div>
  <p class="note">يستخدم KASHAFF نسخة Stockfish 19 Lite أحادية الخيط للمتصفح. المحرك يعمل على جهازك داخل المتصفح، لكنه يحتاج تنزيل ملفاته من الإنترنت أول مرة. دقة التصنيف تقريبية وتتأثر بعمق البحث.</p>
@@ -99,7 +115,7 @@ if(typeof Chess==='undefined'){
  retry.onerror=()=>{document.getElementById('status').textContent='تعذّر تحميل مكتبة الشطرنج. الرقعة ظاهرة، لكن استيراد PGN والتنقل يحتاجان اتصالًا بالمكتبة.'};
  document.head.appendChild(retry);
 }else{
- const game=new Chess();let history=[],cursor=0,selected=null,boardFlipped=false;
+ const game=new Chess();let initialPositionFen=game.fen(),history=[],cursor=0,selected=null,boardFlipped=false;
 const board=document.getElementById('board'),statusEl=document.getElementById('status');
 const glyph={wk:'♔',wq:'♕',wr:'♖',wb:'♗',wn:'♘',wp:'♙',bk:'♚',bq:'♛',br:'♜',bb:'♝',bn:'♞',bp:'♟'};
 function render(){
@@ -177,10 +193,10 @@ document.getElementById('retryMove').onclick=()=>{if(cursor>0){showBestArrow=fal
 document.getElementById('nextReview').onclick=()=>{const index=sfResults.findIndex((r,i)=>i>=cursor&&r.loss>40);if(index>=0){showBestArrow=true;go(index+1)}};
 function formatMoves(h){let s='';for(let i=0;i<h.length;i++){if(i%2===0)s+=(Math.floor(i/2)+1)+'. ';s+=h[i].san+' ';if(i%2===1)s+='\n'}return s.trim()}
 function tap(sq){
- if(selected){const m=game.move({from:selected,to:sq,promotion:'q'});selected=null;if(m){history=game.history({verbose:true});cursor=history.length;sfResults=[];sfPositionEvals=[];render();statusEl.textContent='تم تنفيذ النقلة '+m.san+'؛ أعد التحليل لتحديث العلامات.';return}}
+ if(selected){const m=game.move({from:selected,to:sq,promotion:'q'});selected=null;if(m){history=game.history({verbose:true});cursor=history.length;sfResults=[];sfPositionEvals=[];showBestArrow=false;render();statusEl.textContent='تم تنفيذ النقلة '+m.san+'؛ أعد التحليل لتحديث العلامات.';return}}
  const piece=game.get(sq);selected=piece?sq:null;render();
 }
-function go(n){game.reset();for(let i=0;i<n;i++)game.move(history[i]);cursor=n;selected=null;render()}
+function go(n){game.load(initialPositionFen);for(let i=0;i<n;i++)game.move({from:history[i].from,to:history[i].to,promotion:history[i].promotion||'q'});cursor=n;selected=null;render()}
 document.getElementById('flipBoard').onclick=()=>{boardFlipped=!boardFlipped;render();document.getElementById('flipBoard').textContent=boardFlipped?'♙ الأبيض أسفل':'♟ الأسود أسفل'};
 document.getElementById('start').onclick=()=>go(0);document.getElementById('prev').onclick=()=>go(Math.max(0,cursor-1));document.getElementById('next').onclick=()=>go(Math.min(history.length,cursor+1));document.getElementById('end').onclick=()=>go(history.length);
 function parsePgnFallback(text){
@@ -215,9 +231,9 @@ function loadPgn(text){
  if(startFen&&!nextGame.load(startFen)){statusEl.textContent='تعذّر تحميل وضعية البداية المحددة في PGN.';return false}
  const initialFen=nextGame.fen(),moves=candidate.history({verbose:true});
  for(const move of moves){const replayed=nextGame.move({from:move.from,to:move.to,promotion:move.promotion||'q'});if(!replayed){statusEl.textContent='تعذّر إعادة بناء المباراة عند النقلة '+(nextGame.history().length+1)+'.';return false}}
- game.load(initialFen);
+ initialPositionFen=initialFen;game.load(initialFen);
  for(const move of moves)game.move({from:move.from,to:move.to,promotion:move.promotion||'q'});
- history=game.history({verbose:true});cursor=history.length;selected=null;sfResults=[];
+ history=game.history({verbose:true});cursor=history.length;selected=null;sfResults=[];sfPositionEvals=[];showBestArrow=false;
  document.getElementById('whitePlayer').textContent=headers&&headers.White?headers.White:'—';
  document.getElementById('blackPlayer').textContent=headers&&headers.Black?headers.Black:'—';
  render();statusEl.textContent='تم تحميل المباراة بنجاح — '+history.length+' نقلة.';return true;
@@ -371,7 +387,7 @@ async function analyzeGame(){
  analysisBusy=true;const btn=document.getElementById('analyze');btn.disabled=true;document.getElementById('analysisResult').textContent='جارٍ تجهيز المباراة...';setProgress(0,history.length+1);
  try{
   engineStatus('جارٍ تحميل Stockfish 19 Lite...');await bootStockfish();
-  const replay=new Chess(),fens=[replay.fen()];
+  const replay=new Chess(initialPositionFen),fens=[replay.fen()];
   for(const m of history){const ok=replay.move({from:m.from,to:m.to,promotion:m.promotion||'q'});if(!ok)throw new Error('تعذّر إعادة بناء المباراة');fens.push(replay.fen())}
   const evals=[];
   const scoreLoss=(i,source)=>{
@@ -435,7 +451,7 @@ async function reanalyzeCurrentMove(){
  try{
   engineStatus('جارٍ تجهيز Stockfish لإعادة تحليل النقلة...');
   await bootStockfish();
-  const before=new Chess();
+  const before=new Chess(initialPositionFen);
   for(let i=0;i<index;i++){
    const m=history[i];
    if(!before.move({from:m.from,to:m.to,promotion:m.promotion||'q'}))throw new Error('تعذّر إعادة بناء الوضعية قبل النقلة المحددة.');
@@ -459,6 +475,66 @@ async function reanalyzeCurrentMove(){
  finally{analysisBusy=false;btn.disabled=!(history.length&&cursor>0)}
 }
 document.getElementById('reanalyzeMove').addEventListener('click',reanalyzeCurrentMove);
+
+const aiEndpointInput=document.getElementById('aiEndpoint');
+const aiExplanation=document.getElementById('aiExplanation');
+const explainMoveButton=document.getElementById('explainMove');
+let aiRequestBusy=false;
+try{aiEndpointInput.value=localStorage.getItem('kashaffAiEndpoint')||''}catch(_){}
+document.getElementById('saveAiEndpoint').addEventListener('click',()=>{
+ try{
+  const raw=aiEndpointInput.value.trim();
+  if(!raw){localStorage.removeItem('kashaffAiEndpoint');aiExplanation.textContent='تم مسح عنوان الخادم من هذا المتصفح.';return}
+  const parsed=new URL(raw);
+  if(parsed.protocol!=='https:'||parsed.username||parsed.password||parsed.search||parsed.hash||!['','/'].includes(parsed.pathname)){
+   aiExplanation.textContent='أدخل عنوان HTTPS الأساسي للخادم فقط، دون مسار أو مفاتيح أو معاملات.';return;
+  }
+  const endpoint=parsed.origin;
+  localStorage.setItem('kashaffAiEndpoint',endpoint);
+  aiEndpointInput.value=endpoint;
+  aiExplanation.textContent='تم حفظ عنوان الخادم على هذا الجهاز. يمكنك الآن طلب شرح نقلة بعد تحليل المباراة بـ Stockfish.';
+ }catch(_){aiExplanation.textContent='عنوان الخادم غير صالح. استخدم رابطًا يبدأ بـ https://';}
+});
+async function explainCurrentMove(){
+ if(aiRequestBusy)return;
+ if(cursor===0||!history.length){aiExplanation.textContent='حمّل مباراة واختر نقلة من شريط النقلات أولًا.';return}
+ const row=sfResults[cursor-1];
+ if(!row){aiExplanation.textContent='حلّل المباراة بمحرك Stockfish أولًا، حتى يستند الشرح إلى أفضل نقلة وتقييم حقيقيين.';return}
+ let endpoint='';
+ try{endpoint=localStorage.getItem('kashaffAiEndpoint')||''}catch(_){}
+ if(!endpoint){aiExplanation.textContent='أدخل عنوان Cloudflare Worker واحفظه أولًا. تعليمات إعداد الخادم موجودة في ملف AI-SETUP.md داخل مستودع المشروع.';return}
+ const before=new Chess(initialPositionFen);
+ for(let i=0;i<cursor-1;i++){
+  const m=history[i];
+  if(!before.move({from:m.from,to:m.to,promotion:m.promotion||'q'})){aiExplanation.textContent='تعذّر بناء وضعية النقلة الحالية.';return}
+ }
+ const played=history[cursor-1],after=new Chess(before.fen());
+ if(!after.move({from:played.from,to:played.to,promotion:played.promotion||'q'})){aiExplanation.textContent='تعذّر تطبيق النقلة الحالية على الوضعية.';return}
+ const payload={
+  fen_before:before.fen(),fen_after:after.fen(),move_san:played.san,
+  best_move_san:row.best||'',side:row.side,move_number:Math.ceil(cursor/2),
+  evaluation_loss_cp:Number(row.loss)||0,classification:row.label,
+  engine_depth:Number(row.depth)||12,pv_san:row.pvSan||''
+ };
+ aiRequestBusy=true;explainMoveButton.disabled=true;
+ aiExplanation.textContent='GPT-6 Luna يدرس الوضعية ويكتب شرحًا عربيًا...';
+ const controller=new AbortController(),timer=setTimeout(()=>controller.abort(),45000);
+ try{
+  const response=await fetch(endpoint+'/api/explain',{
+   method:'POST',headers:{'Content-Type':'application/json'},
+   body:JSON.stringify(payload),signal:controller.signal
+  });
+  const data=await response.json().catch(()=>({}));
+  if(!response.ok)throw new Error(data.error||('فشل الخادم (HTTP '+response.status+').'));
+  if(typeof data.explanation!=='string'||!data.explanation.trim())throw new Error('عاد الخادم دون شرح صالح. تحقق من إعداد OpenAI API.');
+  aiExplanation.textContent=data.explanation.trim();
+ }catch(error){
+  aiExplanation.textContent=error.name==='AbortError'?'انتهت مهلة طلب الشرح. حاول مرة أخرى.':(error.message||'تعذّر الاتصال بخادم الشرح. تحقق من عنوانه وإعداداته.');
+ }finally{
+  clearTimeout(timer);aiRequestBusy=false;explainMoveButton.disabled=false;
+ }
+}
+explainMoveButton.addEventListener('click',explainCurrentMove);
 
 document.getElementById('analyze').addEventListener('click',analyzeGame);
 render();
