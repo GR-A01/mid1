@@ -348,7 +348,7 @@ function updateEvaluationBar(){
  const label=whiteScore>0?'+':'',shown=Math.abs(whiteScore)>=990?'±10':(whiteScore/100).toFixed(1);
  const value=whiteScore>0?label+shown:whiteScore<0?'-'+shown:'0.0';
  document.getElementById('evalWhite').textContent=whiteScore>0?value:'0.0';
- document.getElementById('evalBlack').textContent=whiteScore<0?value.replace('-',''):'0.0';
+ document.getElementById('evalBlack').textContent=whiteScore<0?value:'0.0';
 }
 function sanFromUci(fen,uci){
  if(!uci||uci==='(none)'||uci==='0000')return '—';
@@ -439,7 +439,7 @@ async function reanalyzeCurrentMove(){
   const loss=Math.max(0,Math.round(index%2===0?whiteBefore-whiteAfter:whiteAfter-whiteBefore));
   const bestUci=beforeEval.bestmove,best=sanFromUci(beforeFen,bestUci),label=classifyLoss(loss);
   sfPositionEvals[index]=beforeEval;sfPositionEvals[index+1]=afterEval;
-  sfResults[index]={...(sfResults[index]||{}),n:index+1,side:index%2===0?'الأبيض':'الأسود',played:played.san,best,bestUci,from:played.from,to:played.to,loss,label,depth};
+  sfResults[index]={...(sfResults[index]||{}),n:index+1,side:index%2===0?'الأبيض':'الأسود',played:played.san,best,bestUci,pvSan:pvToSan(beforeFen,beforeEval.pv),from:played.from,to:played.to,loss,label,depth};
   render();
   showBestArrow=true;updateReviewPanel();
   out.innerHTML='<div><strong>اكتمل التحليل بعمق '+depth+'</strong></div><div class="eval-row"><span>النقلة التي لعبتها</span><b>'+played.san+'</b></div><div class="eval-row"><span>أفضل نقلة يقترحها Stockfish</span><b>'+best+'</b></div><div class="eval-row"><span>التقييم التصنيفي</span><b>'+label+'</b></div><div class="eval-row"><span>الخسارة التقديرية</span><b>'+loss+' cp</b></div><p class="note">هذا تحليل أعمق لهذه النقلة فقط، ولا يغيّر عمق التحليل التلقائي لبقية المباراة.</p>';
