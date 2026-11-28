@@ -154,6 +154,7 @@ function updateReviewPanel(){
   line.setAttribute('x1',x1);line.setAttribute('y1',y1);line.setAttribute('x2',x2);line.setAttribute('y2',y2);arrow.classList.add('visible');
  }else arrow.classList.remove('visible');
  document.getElementById('showBest').classList.toggle('active',showBestArrow);
+ document.getElementById('showBest').textContent=showBestArrow?'↗ أفضل نقلة ظاهرة':'↗ أفضل نقلة';
  document.getElementById('showHint').disabled=!history.length;
  document.getElementById('showBest').disabled=!best;
  document.getElementById('showBest').disabled=!best;
@@ -161,7 +162,17 @@ function updateReviewPanel(){
  document.getElementById('nextReview').disabled=!sfResults.length||!sfResults.slice(cursor).some(r=>r.loss>40);
 }
 document.getElementById('showHint').onclick=()=>{const p=document.getElementById('reviewComment');const hidden=p.hidden;p.hidden=!hidden;document.getElementById('showHint').classList.toggle('active',!hidden)};
-document.getElementById('showBest').onclick=()=>{showBestArrow=!showBestArrow;updateReviewPanel()};
+document.getElementById('showBest').onclick=()=>{
+ const row=cursor>0?sfResults[cursor-1]:null;
+ if(!row||!row.bestUci||row.bestUci.length<4){
+  document.getElementById('reviewComment').textContent='لا توجد أفضل نقلة محفوظة لهذه الوضعية بعد. شغّل تحليل Stockfish أو أعد تحليل هذه النقلة أولًا.';
+  return;
+ }
+ showBestArrow=true;
+ updateReviewPanel();
+ document.getElementById('showBest').textContent='↗ أفضل نقلة ظاهرة';
+ document.getElementById('showBest').classList.add('active');
+};
 document.getElementById('retryMove').onclick=()=>{if(cursor>0){showBestArrow=false;go(cursor-1);statusEl.textContent='عدت إلى الوضعية السابقة للنقلة لمراجعة اختيارك.'}};
 document.getElementById('nextReview').onclick=()=>{const index=sfResults.findIndex((r,i)=>i>=cursor&&r.loss>40);if(index>=0){showBestArrow=true;go(index+1)}};
 function formatMoves(h){let s='';for(let i=0;i<h.length;i++){if(i%2===0)s+=(Math.floor(i/2)+1)+'. ';s+=h[i].san+' ';if(i%2===1)s+='\n'}return s.trim()}
