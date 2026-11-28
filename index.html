@@ -211,8 +211,8 @@ textarea,select{background:#211f1c!important;color:#f1eee8!important;border-colo
   <h3 class="section-title">🤖 شرح النقلة محليًا بالذكاء الاصطناعي</h3>
   <p class="ai-settings-note">يعمل نموذج Qwen على جهازك دون إرسال المباراة إلى خادم. يُحمّل عند أول طلب شرح فقط، وقد يحتاج تنزيلًا أوليًا كبيرًا وذاكرة إضافية.</p>
   <div class="ai-model-status" id="aiModelStatus" role="status" aria-live="polite">النموذج لم يُحمّل بعد — لن يستهلك موارد حتى تطلب الشرح.</div>
-  <label for="aiLevel" class="ai-settings-note">مستوى الشرح</label><select id="aiLevel" style="width:100%;margin:5px 0 8px;padding:11px;border-radius:10px;background:#0c1625;color:var(--text);border:1px solid #40536d;font:inherit"><option value="beginner">مبتدئ — شرح بسيط ومصطلحات قليلة</option><option value="intermediate" selected>متوسط — أفكار وخطط وتكتيكات</option><option value="advanced">متقدم — حسابات وتفاصيل استراتيجية</option></select>
-  <button class="primary" id="explainMove" type="button">تحميل النموذج وشرح النقلة</button>
+  <label for="aiLevel" class="ai-settings-note">مستوى التفكير والشرح (3 مستويات)</label><select id="aiLevel" style="width:100%;margin:5px 0 8px;padding:11px;border-radius:10px;background:#0c1625;color:var(--text);border:1px solid #40536d;font:inherit"><option value="beginner">1 — تفكير أساسي: شرح سهل وخطوة بخطوة</option><option value="intermediate" selected>2 — تفكير تحليلي: خطط وتهديدات ومقارنة</option><option value="advanced">3 — تفكير عميق: حسابات وبدائل وتكتيكات</option></select>
+  <p class="note">اختر النقلة التي تريد فهمها من قائمة النقلات أو أزرار السابق/التالي، ثم اضغط هنا. سيشرح Qwen النقلة المحددة ورد الخصم عليها، ويمكنك تغيير مستوى التفكير في أي وقت.</p>\n  <button class="primary" id="explainMove" type="button">اشرح النقلة المحددة</button>
   <button id="stopAiModel" type="button" disabled>إيقاف النموذج وتحرير الذاكرة</button>
   <div class="ai-explanation" id="aiExplanation" role="status" aria-live="polite"></div>
  </div>
@@ -763,7 +763,7 @@ async function explainCurrentMove(){
  const played=history[cursor-1],after=new Chess(before.fen());
  if(!after.move({from:played.from,to:played.to,promotion:played.promotion||'q'})){aiExplanation.textContent='تعذّر تطبيق النقلة الحالية.';return}
  const payload={
-  fen_before:before.fen(),fen_after:after.fen(),move_number:Math.ceil(cursor/2),
+  fen_before:before.fen(),fen_after:after.fen(),move_number:Math.ceil(cursor/2),selected_move_number:cursor,
   side:row.side,played_move:row.played,best_move:row.best,
   loss_cp:row.loss,label:row.label,depth:row.depth,pv_san:row.pvSan||'',
   opponent_reply_pv_san:row.replyPvSan||'',level:document.getElementById("aiLevel").value
