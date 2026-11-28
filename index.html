@@ -314,10 +314,11 @@ function updateReviewPanel(){
  if(!history.length){comment.textContent='حمّل مباراة PGN ثم ابدأ التحليل لاكتشاف النقلات القوية والأخطاء';badge.textContent='جاهز';badge.className='review-grade'}
  else if(!row){comment.textContent='تصفّح المباراة نقلةً نقلة، ثم شغّل Stockfish للحصول على تقييم دقيق';badge.textContent='بانتظار التحليل';badge.className='review-grade'}
  else{
-  const mover=row.side==='الأبيض'?'الأبيض':'الأسود';
-  const detail=row.label==='أفضل نقلة'?'اختيار قوي؛ لم يجد المحرك تحسناً مهماً يتجاوز هذا الاختيار.':row.label==='جيدة'?'النقلة مقبولة، والفارق عن أفضل اختيار محدود.':row.label==='غير دقيقة'?'كان هناك بديل أدق؛ هذه النقلة منحت الخصم فرصة لتحسين وضعه.':row.label==='خطأ'?'هذه النقلة تسببت في تراجع واضح في التقييم، وكان يجب اختيار بديل أكثر دقة.':'هذه النقلة أحدثت تراجعاً كبيراً في التقييم؛ افحص الخط المقترح لتعرف كيف يستغل الخصم الموقف.';
-  const line=row.pvSan?' خط المحرك المتوقع: '+row.pvSan+'.':'';
-  comment.textContent=mover+' لعب '+row.played+'، بينما يقترح Stockfish '+row.best+' كأفضل بديل. '+detail+' خسارة التقييم: '+row.loss+' سنتيبيدون.'+line;
+  const opponent=row.side==='الأبيض'?'الأسود':'الأبيض';
+  const response=row.replyPvSan||'لم يظهر ردّ قسري واضح في الخط المحسوب';
+  const alternative=row.best&&row.best!==row.played?' البديل الأفضل في هذه الوضعية: '+row.best+'.':'';
+  comment.textContent='بعد أن لعب '+row.side+' '+row.played+'، أقوى ردّ متوقع من '+opponent+' هو: '+response+'. هذه هي سلسلة النقلات التي حسبها Stockfish من الوضعية الناتجة بعد نقلتك.'+alternative+' راقب القطع والمربعات في هذا الخط على الرقعة؛ لا يعني تغيّر التقييم وحده أن قطعة ستُؤخذ.';
+
   badge.textContent=row.label;badge.className='review-grade '+(row.label==='خطأ فادح'?'blunder':row.label==='خطأ'?'mistake':row.label==='غير دقيقة'?'inaccuracy':row.label==='جيدة'?'good':'');
  }
  renderEvaluationGraph();
@@ -595,7 +596,7 @@ async function analyzeGame(){
   };
   const buildRows=()=>history.map((move,i)=>{
    const loss=Math.round(scoreLoss(i,evals));
-   return {n:i+1,side:i%2===0?'الأبيض':'الأسود',played:move.san,best:sanFromUci(fens[i],evals[i].bestmove),bestUci:evals[i].bestmove,pvSan:pvToSan(fens[i],evals[i].pv),from:move.from,to:move.to,loss,label:classifyLoss(loss),depth:Math.max(evals[i].depth,evals[i+1].depth)};
+   return {n:i+1,side:i%2===0?'الأبيض':'الأسود',played:move.san,best:sanFromUci(fens[i],evals[i].bestmove),bestUci:evals[i].bestmove,pvSan:pvToSan(fens[i],evals[i].pv),replyPvSan:pvToSan(fens[i+1],evals[i+1].pv),from:move.from,to:move.to,loss,label:classifyLoss(loss),depth:Math.max(evals[i].depth,evals[i+1].depth)};
   });
   const positionsForRows=indices=>{
    const positions=new Set();
@@ -626,10 +627,8 @@ async function analyzeGame(){
    rows=buildRows();
   }
   sfResults=rows;sfPositionEvals=evals.slice();render();
-  const counts={'أفضل نقلة':0,'جيدة':0,'غير دقيقة':0,'خطأ':0,'خطأ فادح':0};
-  rows.forEach(r=>counts[r.label]++);
-  const summary=Object.entries(counts).filter(x=>x[1]).map(x=>x[0]+': '+x[1]).join(' · ');
-  document.getElementById('analysisResult').innerHTML='<div><strong>اكتمل التحليل الذكي بمرحلتين</strong><br>'+summary+'</div>'+rows.map(r=>'<div class="eval-row"><span>#'+r.n+' '+r.side+': <b>'+r.played+'</b><br><small class="muted">الأفضل: '+r.best+' · خسارة تقديرية '+r.loss+' cp · عمق '+r.depth+'</small></span><span class="tag">'+r.label+'</span></div>').join('');
+  document.getElementById('analysisResult').innerHTML='<div><strong>اكتمل التحليل التكتيكي</strong><br><small class="muted">اختر أي نقلة لرؤية الرد المتوقع من الخصم والخط الذي حسبه Stockfish.</small></div>'+rows.map(r=>'<div class="eval-row"><span>#'+r.n+' '+r.side+': <b>'+r.played+'</b><br><small class="muted">رد الخصم المتوقع: '+(r.replyPvSan||'غير متاح')+'<br>البديل المقترح: '+r.best+'</small></span><button type="button" class="tag" data-review-move="'+r.n+'">اعرض الخط</button></div>').join('');
+  document.querySelectorAll('[data-review-move]').forEach(button=>button.addEventListener('click',()=>go(Number(button.dataset.reviewMove))));
   const depth12=rows.filter(r=>r.depth===12).length,depth16=rows.filter(r=>r.depth===16).length;
   engineStatus('اكتمل التحليل — '+depth12+' نقلة بعمق 12، و'+depth16+' نقلة بعمق 16.');
  }catch(err){engineStatus(err.message||'حدث خطأ أثناء التحليل.');document.getElementById('analysisResult').textContent='لم يكتمل التحليل. يمكنك إعادة المحاولة بعد التأكد من الاتصال بالإنترنت.'}
@@ -663,7 +662,7 @@ async function reanalyzeCurrentMove(){
   const loss=Math.max(0,Math.round(index%2===0?whiteBefore-whiteAfter:whiteAfter-whiteBefore));
   const bestUci=beforeEval.bestmove,best=sanFromUci(beforeFen,bestUci),label=classifyLoss(loss);
   sfPositionEvals[index]=beforeEval;sfPositionEvals[index+1]=afterEval;
-  sfResults[index]={...(sfResults[index]||{}),n:index+1,side:index%2===0?'الأبيض':'الأسود',played:played.san,best,bestUci,pvSan:pvToSan(beforeFen,beforeEval.pv),from:played.from,to:played.to,loss,label,depth};
+  sfResults[index]={...(sfResults[index]||{}),n:index+1,side:index%2===0?'الأبيض':'الأسود',played:played.san,best,bestUci,pvSan:pvToSan(beforeFen,beforeEval.pv),replyPvSan:pvToSan(after.fen(),afterEval.pv),from:played.from,to:played.to,loss,label,depth};
   render();
   showBestArrow=true;updateReviewPanel();
   out.innerHTML='<div><strong>اكتمل التحليل بعمق '+depth+'</strong></div><div class="eval-row"><span>النقلة التي لعبتها</span><b>'+played.san+'</b></div><div class="eval-row"><span>أفضل نقلة يقترحها Stockfish</span><b>'+best+'</b></div><div class="eval-row"><span>التقييم التصنيفي</span><b>'+label+'</b></div><div class="eval-row"><span>الخسارة التقديرية</span><b>'+loss+' cp</b></div><p class="note">هذا تحليل أعمق لهذه النقلة فقط، ولا يغيّر عمق التحليل التلقائي لبقية المباراة.</p>';
@@ -766,7 +765,8 @@ async function explainCurrentMove(){
  const payload={
   fen_before:before.fen(),fen_after:after.fen(),move_number:Math.ceil(cursor/2),
   side:row.side,played_move:row.played,best_move:row.best,
-  loss_cp:row.loss,label:row.label,depth:row.depth,pv_san:row.pvSan||'',level:document.getElementById("aiLevel").value
+  loss_cp:row.loss,label:row.label,depth:row.depth,pv_san:row.pvSan||'',
+  opponent_reply_pv_san:row.replyPvSan||'',level:document.getElementById("aiLevel").value
  };
  aiRequestBusy=true;explainMoveButton.disabled=true;stopAiButton.disabled=false;
  aiExplanation.textContent='يُحضّر شرح النقلة محليًا على جهازك...';
