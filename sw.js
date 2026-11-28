@@ -1,4 +1,4 @@
-const CACHE='kashaff-v27';
+const CACHE='kashaff-v28';
 self.addEventListener('install',event=>event.waitUntil(self.skipWaiting()));
 self.addEventListener('activate',event=>event.waitUntil((async()=>{
  const keys=await caches.keys();
