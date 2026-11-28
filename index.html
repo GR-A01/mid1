@@ -50,6 +50,7 @@ input[type=file]{display:none}
 .ai-explanation:empty{display:none}
 .ai-settings-note{font-size:12px;line-height:1.7;color:var(--muted);margin:7px 0}
 .ai-model-status{font-size:12px;line-height:1.8;padding:9px;border-radius:9px;background:#172b45;color:#d8e7f7;overflow-wrap:anywhere}
+.top-moves-box{margin:12px 0;padding:13px;background:#0d1726;border:1px solid #45617d;border-radius:13px}.top-moves-box button{width:100%;margin-top:7px}.top-move-row{display:grid;grid-template-columns:minmax(0,1fr) auto;align-items:center;gap:8px;padding:9px 0;border-bottom:1px solid #26374d}.top-move-row:last-child{border-bottom:0}.top-move-main{min-width:0;line-height:1.7;font-size:13px}.top-move-main strong{color:#f3d38b}.top-move-main small{display:block;color:var(--muted);overflow-wrap:anywhere}.top-move-row button{width:auto;white-space:nowrap;margin:0;padding:8px 10px;min-height:36px;font-size:12px}
 </style>
 </head>
 <body>
@@ -79,6 +80,7 @@ input[type=file]{display:none}
  <div class="info-card">الأبيض: <strong id="whitePlayer">—</strong><br>الأسود: <strong id="blackPlayer">—</strong><hr style="border:0;border-top:1px solid #29435f;margin:12px 0">التقييم الحالي: <strong id="evalCurrent">—</strong><br>عمق التحليل: <strong id="depthCurrent">10</strong><br>أفضل نقلة: <strong id="bestMove">—</strong><br>تصنيف النقلة: <strong id="moveClass">—</strong></div>
  <h2 class="section-title">⚙️ تحليل المحرك</h2>
  <div class="analysis-box"><button class="primary" id="analyze">تحليل المباراة بمحرك Stockfish</button><div class="status" id="engineStatus">المحرك غير محمّل. يتطلب الاتصال بالإنترنت عند أول تشغيل.</div><div class="progress"><span id="progressBar"></span></div><div class="analysis-result" id="analysisResult">حمّل مباراة PGN ثم ابدأ التحليل.</div></div>
+ <div class="top-moves-box" id="topMovesBox"><h3 class="section-title">♟ أفضل 3 نقلات من Stockfish</h3><p class="ai-settings-note">حلّل الوضعية الحالية عند الطلب لعرض أفضل ثلاثة اختيارات وتقييم كل منها. اختر «عرض السهم» لرؤية مسار النقلة على الرقعة.</p><button class="primary" id="analyzeTopMoves" type="button">احسب أفضل 3 نقلات</button><div class="analysis-result" id="topMovesResult" aria-live="polite">انتقل إلى الوضعية التي تريد تحليلها، ثم اطلب أفضل 3 نقلات.</div></div>
  <div class="analysis-box" id="deepReviewBox">
   <h3 class="section-title">🔬 إعادة تحليل نقلة بعمق مخصص</h3>
   <label for="customDepth" class="note">اختر عمق Stockfish (من 12 إلى 30)</label>
@@ -92,6 +94,7 @@ input[type=file]{display:none}
   <h3 class="section-title">🤖 شرح النقلة محليًا بالذكاء الاصطناعي</h3>
   <p class="ai-settings-note">يعمل نموذج Qwen على جهازك دون إرسال المباراة إلى خادم. يُحمّل عند أول طلب شرح فقط، وقد يحتاج تنزيلًا أوليًا كبيرًا وذاكرة إضافية.</p>
   <div class="ai-model-status" id="aiModelStatus" role="status" aria-live="polite">النموذج لم يُحمّل بعد — لن يستهلك موارد حتى تطلب الشرح.</div>
+  <label for="aiLevel" class="ai-settings-note">مستوى الشرح</label><select id="aiLevel" style="width:100%;margin:5px 0 8px;padding:11px;border-radius:10px;background:#0c1625;color:var(--text);border:1px solid #40536d;font:inherit"><option value="beginner">مبتدئ — شرح بسيط ومصطلحات قليلة</option><option value="intermediate" selected>متوسط — أفكار وخطط وتكتيكات</option><option value="advanced">متقدم — حسابات وتفاصيل استراتيجية</option></select>
   <button class="primary" id="explainMove" type="button">تحميل النموذج وشرح النقلة</button>
   <button id="stopAiModel" type="button" disabled>إيقاف النموذج وتحرير الذاكرة</button>
   <div class="ai-explanation" id="aiExplanation" role="status" aria-live="polite"></div>
@@ -138,6 +141,7 @@ function render(){
  document.getElementById('next').disabled=cursor===history.length;document.getElementById('end').disabled=cursor===history.length;
 }
 let showBestArrow=false;
+let selectedVariationUci=null,selectedVariationFen=null;
 function updateReviewPanel(){
  updateEvaluationBar();
  const row=cursor>0?sfResults[cursor-1]:null;
@@ -163,7 +167,7 @@ function updateReviewPanel(){
   const active=timeline.querySelector('.current');if(active)active.scrollIntoView({block:'nearest',inline:'nearest'});
  }
  const arrow=document.getElementById('bestArrow'),line=document.getElementById('bestArrowLine');
- const best=cursor>0?sfResults[cursor-1]?.bestUci:null;
+ const best=(selectedVariationFen===game.fen()?selectedVariationUci:null)||(cursor>0?sfResults[cursor-1]?.bestUci:null);
  if(showBestArrow&&best&&best.length>=4){
   const x1=((boardFlipped?7-(best.charCodeAt(0)-97):(best.charCodeAt(0)-97))*100)+50,y1=((boardFlipped?Number(best[1])-1:8-Number(best[1]))*100)+50,x2=((boardFlipped?7-(best.charCodeAt(2)-97):(best.charCodeAt(2)-97))*100)+50,y2=((boardFlipped?Number(best[3])-1:8-Number(best[3]))*100)+50;
   line.setAttribute('x1',x1);line.setAttribute('y1',y1);line.setAttribute('x2',x2);line.setAttribute('y2',y2);arrow.classList.add('visible');
@@ -310,10 +314,23 @@ function bootStockfish(){
       }
       const pv=line.match(/\bpv (.+)$/);
       if(pv&&(!multi||Number(multi[1])===1))sfCurrent.pv=pv[1].trim();
+      if(sfCurrent.multiPv){
+       const index=multi?Number(multi[1]):1;
+       if(index>=1&&index<=3){
+        const previous=sfCurrent.variations[index]||{depth:0};
+        if(depth>=previous.depth){
+         const variation={depth,score:previous.score,scoreSeen:previous.scoreSeen,pv:previous.pv};
+         if(m){let value=Number(m[2]);if(m[1]==="mate")value=value>0?100000-Math.min(999,Math.abs(value))*100:-100000+Math.min(999,Math.abs(value))*100;variation.score=value;variation.scoreSeen=true;}
+         if(pv)variation.pv=pv[1].trim();
+         sfCurrent.variations[index]=variation;
+        }
+       }
+      }
      }
      if(sfCurrent&&line.startsWith('bestmove ')){
       const finished=sfCurrent;
       finished.bestmove=line.match(/\bbestmove\s+(\S+)/)?.[1]||null;
+      if(finished.multiPv)finished.variationList=Object.keys(finished.variations||{}).map(Number).sort((a,b)=>a-b).map(k=>finished.variations[k]);
       sfCurrent=null;
       if(!finished.scoreSeen||!finished.bestmove){
        finished.reject(new Error('وصل رد المحرك دون تقييم أو أفضل نقلة؛ أعد المحاولة.'));
@@ -350,6 +367,19 @@ function uciSearch(fen,depth,timeoutMs=120000){
   job.timer=setTimeout(()=>{if(sfCurrent===job){sfWorker.postMessage('stop');sfCurrent=null;reject(new Error('استغرق التحليل وقتًا أطول من المتوقع'))}},timeoutMs);
   const finish=job.resolve;job.resolve=()=>{clearTimeout(job.timer);finish()};
   const fail=job.reject;job.reject=err=>{clearTimeout(job.timer);fail(err)};
+ });
+}
+function uciMultiPvSearch(fen,depth,timeoutMs=180000){
+ return new Promise((resolve,reject)=>{
+  if(!sfWorker||!sfReady){reject(new Error("المحرك غير جاهز"));return}
+  const job={multiPv:true,variations:{},score:0,scoreSeen:false,depth:0,pv:null,bestmove:null,resolve:()=>resolve(job),reject};
+  sfCurrent=job;
+  sfWorker.postMessage("setoption name MultiPV value 3");
+  sfWorker.postMessage("position fen "+fen);
+  sfWorker.postMessage("go depth "+depth);
+  job.timer=setTimeout(()=>{if(sfCurrent===job){sfWorker.postMessage("stop");sfWorker.postMessage("setoption name MultiPV value 1");sfCurrent=null;reject(new Error("استغرق حساب أفضل 3 نقلات وقتًا طويلًا."))}},timeoutMs);
+  const finish=job.resolve;job.resolve=()=>{clearTimeout(job.timer);sfWorker.postMessage("setoption name MultiPV value 1");finish()};
+  const fail=job.reject;job.reject=err=>{clearTimeout(job.timer);sfWorker.postMessage("setoption name MultiPV value 1");fail(err)};
  });
 }
 function classifyLoss(loss){
@@ -475,6 +505,38 @@ async function reanalyzeCurrentMove(){
 document.getElementById('reanalyzeMove').addEventListener('click',reanalyzeCurrentMove);
 
 
+const topMovesButton=document.getElementById("analyzeTopMoves");
+const topMovesResult=document.getElementById("topMovesResult");
+function formatVariationScore(score){if(!Number.isFinite(score))return "—";if(Math.abs(score)>=99000)return score>0?"فوز قسري":"خسارة قسرية";return (score>0?"+":"")+(score/100).toFixed(2)}
+function showTopMoveArrow(uci,fen){selectedVariationUci=uci;selectedVariationFen=fen;showBestArrow=true;updateReviewPanel();}
+async function analyzeTopMoves(){
+ if(analysisBusy)return;
+ const fen=game.fen();
+ analysisBusy=true;topMovesButton.disabled=true;topMovesResult.textContent="جارٍ حساب أفضل ثلاثة اختيارات...";
+ try{
+  engineStatus("Stockfish يحسب أفضل 3 نقلات للوضعية الحالية...");await bootStockfish();
+  const depth=Math.min(16,Math.max(12,cursor>0&&sfResults[cursor-1]?sfResults[cursor-1].depth:12));
+  const result=await uciMultiPvSearch(fen,depth,180000);
+  const variations=(result.variationList||[]).filter(v=>v.pv).slice(0,3);
+  if(!variations.length)throw new Error("لم يُرجع المحرك خطوطًا بديلة. أعد المحاولة.");
+  topMovesResult.replaceChildren();
+  variations.forEach((v,i)=>{
+   const uci=v.pv.split(/\s+/)[0],san=sanFromUci(fen,uci),line=pvToSan(fen,v.pv);
+   const row=document.createElement("div");row.className="top-move-row";
+   const main=document.createElement("div");main.className="top-move-main";
+   const title=document.createElement("strong");title.textContent=(i+1)+". "+san+"  ·  "+formatVariationScore(v.score);
+   const sub=document.createElement("small");sub.textContent="عمق "+v.depth+" · الخط: "+(line||san);
+   main.append(title,sub);
+   const button=document.createElement("button");button.type="button";button.textContent="عرض السهم";button.addEventListener("click",()=>showTopMoveArrow(uci,fen));
+   row.append(main,button);topMovesResult.append(row);
+  });
+  if(variations.length<3){const note=document.createElement("p");note.className="note";note.textContent="أعاد المحرك "+variations.length+" اختيارًا فقط في هذه الوضعية.";topMovesResult.append(note)}
+  engineStatus("اكتمل حساب أفضل النقلات الثلاث بعمق "+depth+".");
+ }catch(error){topMovesResult.textContent=error.message||"تعذّر حساب أفضل النقلات.";engineStatus("تعذّر حساب أفضل 3 نقلات.")}
+ finally{analysisBusy=false;topMovesButton.disabled=false}
+}
+topMovesButton.addEventListener("click",analyzeTopMoves);
+
 const aiExplanation=document.getElementById('aiExplanation');
 const aiModelStatus=document.getElementById('aiModelStatus');
 const explainMoveButton=document.getElementById('explainMove');
@@ -488,9 +550,9 @@ function stopLocalAi(showMessage=true){
  explainMoveButton.disabled=false;stopAiButton.disabled=true;
  if(showMessage){aiStatus('تم إيقاف النموذج وتحرير ذاكرته. سيُحمّل مجددًا عند الطلب التالي.');aiExplanation.textContent=''}
 }
-function scheduleAiUnload(){
+function scheduleAiUnload(delay=2*60*1000){
  if(aiIdleTimer)clearTimeout(aiIdleTimer);
- aiIdleTimer=setTimeout(()=>stopLocalAi(true),5*60*1000);
+ aiIdleTimer=setTimeout(()=>stopLocalAi(true),delay);
 }
 function createAiWorker(){
  if(aiWorker)return;
@@ -535,7 +597,7 @@ async function explainCurrentMove(){
  const payload={
   fen_before:before.fen(),fen_after:after.fen(),move_number:Math.ceil(cursor/2),
   side:row.side,played_move:row.played,best_move:row.best,
-  loss_cp:row.loss,label:row.label,depth:row.depth,pv_san:row.pvSan||''
+  loss_cp:row.loss,label:row.label,depth:row.depth,pv_san:row.pvSan||'',level:document.getElementById("aiLevel").value
  };
  aiRequestBusy=true;explainMoveButton.disabled=true;stopAiButton.disabled=false;
  aiExplanation.textContent='يُحضّر شرح النقلة محليًا على جهازك...';
@@ -564,6 +626,7 @@ async function explainCurrentMove(){
 }
 explainMoveButton.addEventListener('click',explainCurrentMove);
 stopAiButton.addEventListener('click',()=>stopLocalAi(true));
+document.addEventListener("visibilitychange",()=>{if(document.hidden&&aiWorker&&!aiRequestBusy)scheduleAiUnload(45000);else if(!document.hidden&&aiWorker&&!aiRequestBusy)scheduleAiUnload()});
 
 document.getElementById('analyze').addEventListener('click',analyzeGame);
 render();
