@@ -63,6 +63,12 @@ async function explain(payload) {
   generating = true;
   let prompt = '';
   try {
+    const level = ['beginner', 'intermediate', 'advanced'].includes(payload.level) ? payload.level : 'intermediate';
+    const levelGuide = {
+      beginner: 'المستوى: مبتدئ. استخدم كلمات يومية وجملًا قصيرة، واشرح أي مصطلح شطرنجي فورًا. ركّز على القطعة المهددة، سلامة الملك، وما الذي ينبغي للاعب ملاحظته. لا تفترض معرفة الخطط أو التكتيكات.',
+      intermediate: 'المستوى: متوسط. اشرح الفكرة التكتيكية أو الاستراتيجية، التهديد المباشر، دور القطع، والفرق العملي بين النقلة الملعوبة والبديل الأفضل. استخدم المصطلحات الشطرنجية المعروفة مع شرح موجز عند الحاجة.',
+      advanced: 'المستوى: متقدم. ناقش الحسابات والخط الرئيسي، المبادرات، التوازن المادي والموضعي، البنية البيْدقية، نشاط القطع، والنتائج الاستراتيجية. ميّز بوضوح بين ما يؤكده خط المحرك وما هو استنتاج تفسيري.'
+    }[level];
     const facts = {
       fen_before: clean(payload.fen_before, 120),
       fen_after: clean(payload.fen_after, 120),
@@ -76,16 +82,17 @@ async function explain(payload) {
       principal_variation: clean(payload.pv_san, 160)
     };
     prompt = [
-      'أنت مدرب شطرنج عربي. اشرح للاعب مبتدئ النقلة التالية بلغة عربية واضحة ومختصرة.',
-      'بيانات Stockfish هي مرجع التقييم. لا تخترع تهديدات أو نقلات أو قطعًا غير موجودة.',
-      'اشرح الفكرة الملموسة في 3 إلى 5 جمل: ما أثر النقلة، لماذا أفضل نقلة أفضل، وما الدرس العملي.',
-      'خسارة التقييم بالسنتيبيدادق لا تعني بالضرورة خسارة قطعة. إذا لم تكف البيانات لتفسير تكتيكي محدد، صرّح بذلك ولا تخمّن.',
+      'أنت مدرب شطرنج عربي دقيق. اشرح النقلة المحددة اعتمادًا على بيانات الوضعية وStockfish.',
+      levelGuide,
+      'ابدأ بعنوان قصير، ثم وضّح: ماذا حدث؟ لماذا كانت النقلة جيدة أو غير دقيقة؟ ما البديل الأفضل ولماذا؟ وما الدرس الذي يتعلمه اللاعب؟',
+      'لا تخترع نقلة أو تهديدًا أو قطعة أو تكتيكًا. لا تستنتج خسارة قطعة من رقم centipawn وحده. إذا لم تثبت البيانات سببًا تكتيكيًا محددًا، فقل إن التقييم تغيّر لكن السبب الدقيق غير محسوم من البيانات المتاحة.',
+      'تأكد أن النقلات المذكورة قانونية ومتسقة مع الوضعية. لا تخلط بين منظور الأبيض والأسود عند تفسير التقييم.',
       'بيانات الوضعية والمحرك: '+JSON.stringify(facts),
-      'اكتب الشرح بالعربية فقط.'
+      'اكتب بالعربية الفصحى الواضحة فقط، وبمستوى التفصيل المحدد أعلاه.'
     ].join('\n\n');
     post('status', { text: 'النموذج يعمل على '+(activeDevice === 'webgpu' ? 'GPU' : 'CPU')+' ويحلل بيانات Stockfish...' });
     const output = await generator(prompt, {
-      max_new_tokens: 150,
+      max_new_tokens: level === 'advanced' ? 240 : level === 'intermediate' ? 190 : 135,
       do_sample: false,
       return_full_text: false,
       repetition_penalty: 1.08
@@ -106,7 +113,7 @@ async function explain(payload) {
         generator = await pipeline('text-generation', MODEL, { dtype: 'q4' });
         activeDevice = 'wasm';
         const retry = await generator(prompt, {
-          max_new_tokens: 150,
+          max_new_tokens: level === 'advanced' ? 240 : level === 'intermediate' ? 190 : 135,
           do_sample: false,
           return_full_text: false,
           repetition_penalty: 1.08
