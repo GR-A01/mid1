@@ -45,11 +45,11 @@ input[type=file]{display:none}
 .review-banner{display:flex;align-items:center;gap:12px;margin:0 0 14px;padding:13px 15px;border:1px solid #3c5a78;border-radius:15px;background:linear-gradient(110deg,#1a3553,#10243c);box-shadow:0 8px 22px #0003}.review-icon{width:58px;height:58px;flex:0 0 58px;border-radius:50%;display:grid;place-items:center;background:linear-gradient(145deg,#f1cb72,#d69b39);color:#18263a;font-size:34px;box-shadow:0 3px 12px #0004}.review-banner{background:linear-gradient(110deg,#fff,#eaf0f7);border-color:#d5dfeb;color:#1b2b40}.review-copy p{color:#40536a}.review-grade{background:#34465d;color:#fff}.review-copy{min-width:0;flex:1}.review-copy strong{display:block;font-size:15px}.review-copy p{margin:3px 0 0;color:#bdcddd;font-size:12px;line-height:1.55}.review-grade{flex:0 0 auto;padding:6px 10px;border-radius:8px;background:#34465d;color:#fff;font-size:12px;font-weight:800}.review-grade.blunder{background:#b9323b}.review-grade.mistake{background:#bd6c2b}.review-grade.inaccuracy{background:#b18b27;color:#172235}.review-grade.good{background:#2e8a5a}.board-wrap{position:relative}.best-arrow{position:absolute;inset:9px;width:calc(100% - 18px);height:calc(100% - 18px);pointer-events:none;overflow:visible;opacity:0;transition:opacity .18s;z-index:5}.best-arrow line{stroke-width:7}.best-arrow marker path{fill:#ff765f}.best-arrow.visible{opacity:.92}.review-actions{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:8px;margin:12px 0}.review-action{font-size:12px!important;padding:9px 6px!important;min-height:42px!important;background:linear-gradient(145deg,#304966,#20344d)!important;border-color:#48627d!important}.review-action.active{border-color:#e7bd65!important;color:#f5d78e!important;box-shadow:inset 0 0 0 1px #e7bd65}.move-timeline{display:flex;align-items:center;gap:7px;overflow-x:auto;overscroll-behavior-x:contain;padding:8px 2px 12px;margin:0 0 5px;scrollbar-width:thin;scrollbar-color:#48627d transparent;direction:ltr;min-height:52px}.timeline-empty{font-size:12px;color:var(--muted);direction:rtl;white-space:nowrap}.timeline-number{color:#91a8bf;font-size:11px;white-space:nowrap;margin-left:5px}.timeline-move{flex:0 0 auto;border:1px solid #354d67;background:#182a40;border-radius:8px;padding:7px 10px;min-height:34px;font:600 13px ui-monospace,monospace;color:#e7edf5}.timeline-move.black{background:#263b54}.timeline-move.current{border-color:#e7bd65;background:#594b31;color:#fff2c9;box-shadow:0 0 0 1px #e7bd6544}.timeline-move.blunder{border-color:#d84a52;color:#ff9a9e}.timeline-move.mistake{border-color:#d98742;color:#ffc18b}.timeline-move.inaccuracy{border-color:#c5a341;color:#f1d77f}.review-actions button:disabled{opacity:.35!important}.review-banner{direction:rtl}@media(max-width:760px){.review-banner{padding:11px 12px;margin-bottom:11px}.review-actions{gap:6px;grid-template-columns:repeat(2,minmax(0,1fr))}.review-action{font-size:11px!important;line-height:1.35}.move-timeline{margin-left:-3px;margin-right:-3px}.best-arrow{inset:5px;width:calc(100% - 10px);height:calc(100% - 10px)}}
 
 .ai-explain-box{margin:12px 0;padding:13px;background:#0d1726;border:1px solid #45617d;border-radius:13px}
-.ai-explain-box input{width:100%;margin:7px 0 9px;padding:11px;border-radius:10px;background:#0c1625;color:var(--text);border:1px solid #40536d;font:14px system-ui;direction:ltr;text-align:left}
 .ai-explain-box button{width:100%;margin-top:7px}
 .ai-explanation{white-space:pre-wrap;line-height:1.9;font-size:14px;color:#e8eef6;margin-top:12px;overflow-wrap:anywhere}
 .ai-explanation:empty{display:none}
 .ai-settings-note{font-size:12px;line-height:1.7;color:var(--muted);margin:7px 0}
+.ai-model-status{font-size:12px;line-height:1.8;padding:9px;border-radius:9px;background:#172b45;color:#d8e7f7;overflow-wrap:anywhere}
 </style>
 </head>
 <body>
@@ -89,13 +89,11 @@ input[type=file]{display:none}
   <div class="analysis-result" id="deepAnalysisResult">اختر نقلة من شريط النقلات، ثم أعد تحليلها بالعمق الذي تريده.</div>
  </div>
  <div class="analysis-box ai-explain-box" id="aiReviewBox">
-  <h3 class="section-title">🤖 شرح النقلة بالذكاء الاصطناعي</h3>
-  <label for="aiEndpoint" class="note">عنوان خادم KASHAFF الآمن</label>
-  <input id="aiEndpoint" type="url" inputmode="url" autocomplete="url" placeholder="https://kashaff-ai.example.workers.dev" aria-label="عنوان خادم شرح النقلات">
-  <button id="saveAiEndpoint" type="button">حفظ عنوان الخادم</button>
-  <button id="testAiEndpoint" type="button">اختبار اتصال الخادم</button>
-  <p class="ai-settings-note">أدخل عنوان Cloudflare Worker بعد نشره. لا تضع مفتاح OpenAI هنا؛ المفتاح يبقى محفوظًا في الخادم.</p>
-  <button class="primary" id="explainMove" type="button">اشرح لي النقلة الحالية</button>
+  <h3 class="section-title">🤖 شرح النقلة محليًا بالذكاء الاصطناعي</h3>
+  <p class="ai-settings-note">يعمل نموذج Qwen على جهازك دون إرسال المباراة إلى خادم. يُحمّل عند أول طلب شرح فقط، وقد يحتاج تنزيلًا أوليًا كبيرًا وذاكرة إضافية.</p>
+  <div class="ai-model-status" id="aiModelStatus" role="status" aria-live="polite">النموذج لم يُحمّل بعد — لن يستهلك موارد حتى تطلب الشرح.</div>
+  <button class="primary" id="explainMove" type="button">تحميل النموذج وشرح النقلة</button>
+  <button id="stopAiModel" type="button" disabled>إيقاف النموذج وتحرير الذاكرة</button>
   <div class="ai-explanation" id="aiExplanation" role="status" aria-live="polite"></div>
  </div>
  <div class="info-card">المحرك: <strong id="engine">Stockfish 19 Lite</strong><br>النقلة المعروضة: <strong id="current">بداية المباراة</strong></div>
@@ -476,80 +474,96 @@ async function reanalyzeCurrentMove(){
 }
 document.getElementById('reanalyzeMove').addEventListener('click',reanalyzeCurrentMove);
 
-const aiEndpointInput=document.getElementById('aiEndpoint');
+
 const aiExplanation=document.getElementById('aiExplanation');
+const aiModelStatus=document.getElementById('aiModelStatus');
 const explainMoveButton=document.getElementById('explainMove');
-let aiRequestBusy=false;
-try{aiEndpointInput.value=localStorage.getItem('kashaffAiEndpoint')||''}catch(_){}
-document.getElementById('saveAiEndpoint').addEventListener('click',()=>{
- try{
-  const raw=aiEndpointInput.value.trim();
-  if(!raw){localStorage.removeItem('kashaffAiEndpoint');aiExplanation.textContent='تم مسح عنوان الخادم من هذا المتصفح.';return}
-  const parsed=new URL(raw);
-  if(parsed.protocol!=='https:'||parsed.username||parsed.password||parsed.search||parsed.hash||!['','/'].includes(parsed.pathname)){
-   aiExplanation.textContent='أدخل عنوان HTTPS الأساسي للخادم فقط، دون مسار أو مفاتيح أو معاملات.';return;
+const stopAiButton=document.getElementById('stopAiModel');
+let aiWorker=null,aiRequestBusy=false,aiReady=false,aiIdleTimer=null,aiWorkerMode='unknown';
+function aiStatus(message){aiModelStatus.textContent=message}
+function stopLocalAi(showMessage=true){
+ if(aiIdleTimer)clearTimeout(aiIdleTimer);aiIdleTimer=null;
+ if(aiWorker){aiWorker.terminate();aiWorker=null}
+ aiReady=false;aiRequestBusy=false;aiWorkerMode='unknown';
+ explainMoveButton.disabled=false;stopAiButton.disabled=true;
+ if(showMessage){aiStatus('تم إيقاف النموذج وتحرير ذاكرته. سيُحمّل مجددًا عند الطلب التالي.');aiExplanation.textContent=''}
+}
+function scheduleAiUnload(){
+ if(aiIdleTimer)clearTimeout(aiIdleTimer);
+ aiIdleTimer=setTimeout(()=>stopLocalAi(true),5*60*1000);
+}
+function createAiWorker(){
+ if(aiWorker)return;
+ aiWorker=new Worker(new URL('./ai-worker.js',document.baseURI),{type:'module'});
+ aiWorker.onmessage=event=>{
+  const msg=event.data||{};
+  if(msg.type==='status'){aiStatus(msg.text||'جارٍ تجهيز النموذج...');return}
+  if(msg.type==='progress'){aiStatus('تحميل النموذج: '+(msg.file||'ملفات النموذج')+' '+(Number.isFinite(msg.progress)?Math.round(msg.progress)+'%':''));return}
+  if(msg.type==='ready'){aiReady=true;aiWorkerMode=msg.device||'CPU';aiStatus('النموذج جاهز على '+(aiWorkerMode==='webgpu'?'GPU':'CPU')+'.');stopAiButton.disabled=false;return}
+  if(msg.type==='result'){
+   aiExplanation.textContent=msg.text||'لم ينتج النموذج شرحًا.';
+   aiRequestBusy=false;explainMoveButton.disabled=false;scheduleAiUnload();return;
   }
-  const endpoint=parsed.origin;
-  localStorage.setItem('kashaffAiEndpoint',endpoint);
-  aiEndpointInput.value=endpoint;
-  aiExplanation.textContent='تم حفظ عنوان الخادم على هذا الجهاز. يمكنك الآن طلب شرح نقلة بعد تحليل المباراة بـ Stockfish.';
- }catch(_){aiExplanation.textContent='عنوان الخادم غير صالح. استخدم رابطًا يبدأ بـ https://';}
-});
+  if(msg.type==='error'){
+   aiExplanation.textContent=msg.text||'تعذّر تشغيل النموذج.';
+   aiRequestBusy=false;explainMoveButton.disabled=false;
+   if(msg.fatal)stopLocalAi(false);
+   else scheduleAiUnload();
+  }
+ };
+ aiWorker.onerror=event=>{
+  aiExplanation.textContent='تعذّر تشغيل عامل الذكاء الاصطناعي: '+(event.message||'خطأ غير معروف');
+  stopLocalAi(false);aiStatus('تعذّر تشغيل النموذج. تحقق من المتصفح والذاكرة والاتصال.');
+ };
+}
 async function explainCurrentMove(){
  if(aiRequestBusy)return;
  if(cursor===0||!history.length){aiExplanation.textContent='حمّل مباراة واختر نقلة من شريط النقلات أولًا.';return}
  const row=sfResults[cursor-1];
  if(!row){aiExplanation.textContent='حلّل المباراة بمحرك Stockfish أولًا، حتى يستند الشرح إلى أفضل نقلة وتقييم حقيقيين.';return}
- let endpoint='';
- try{endpoint=localStorage.getItem('kashaffAiEndpoint')||''}catch(_){}
- if(!endpoint){aiExplanation.textContent='أدخل عنوان Cloudflare Worker واحفظه أولًا. تعليمات إعداد الخادم موجودة في ملف AI-SETUP.md داخل مستودع المشروع.';return}
+ if(!('Worker'in window)){aiExplanation.textContent='متصفحك لا يدعم تشغيل النموذج في عامل منفصل. جرّب متصفحًا أحدث.';return}
+ if(navigator.deviceMemory&&navigator.deviceMemory<3){
+  aiExplanation.textContent='ذاكرة هذا الجهاز محدودة جدًا لتشغيل نموذج 0.5B بأمان. جرّب جهازًا بذاكرة 4GB أو أكثر.';
+  return;
+ }
  const before=new Chess(initialPositionFen);
  for(let i=0;i<cursor-1;i++){
-  const m=history[i];
-  if(!before.move({from:m.from,to:m.to,promotion:m.promotion||'q'})){aiExplanation.textContent='تعذّر بناء وضعية النقلة الحالية.';return}
+  const m=history[i];if(!before.move({from:m.from,to:m.to,promotion:m.promotion||'q'})){aiExplanation.textContent='تعذّر بناء وضعية النقلة الحالية.';return}
  }
  const played=history[cursor-1],after=new Chess(before.fen());
- if(!after.move({from:played.from,to:played.to,promotion:played.promotion||'q'})){aiExplanation.textContent='تعذّر تطبيق النقلة الحالية على الوضعية.';return}
+ if(!after.move({from:played.from,to:played.to,promotion:played.promotion||'q'})){aiExplanation.textContent='تعذّر تطبيق النقلة الحالية.';return}
  const payload={
-  fen_before:before.fen(),fen_after:after.fen(),move_san:played.san,
-  best_move_san:row.best||'',side:row.side,move_number:Math.ceil(cursor/2),
-  evaluation_loss_cp:Number(row.loss)||0,classification:row.label,
-  engine_depth:Number(row.depth)||12,pv_san:row.pvSan||''
+  fen_before:before.fen(),fen_after:after.fen(),move_number:Math.ceil(cursor/2),
+  side:row.side,played_move:row.played,best_move:row.best,
+  loss_cp:row.loss,label:row.label,depth:row.depth,pv_san:row.pvSan||''
  };
- aiRequestBusy=true;explainMoveButton.disabled=true;
- aiExplanation.textContent='GPT-6 Luna يدرس الوضعية ويكتب شرحًا عربيًا...';
- const controller=new AbortController(),timer=setTimeout(()=>controller.abort(),45000);
+ aiRequestBusy=true;explainMoveButton.disabled=true;stopAiButton.disabled=false;
+ aiExplanation.textContent='يُحضّر شرح النقلة محليًا على جهازك...';
  try{
-  const response=await fetch(endpoint+'/api/explain',{
-   method:'POST',headers:{'Content-Type':'application/json'},
-   body:JSON.stringify(payload),signal:controller.signal
-  });
-  const data=await response.json().catch(()=>({}));
-  if(!response.ok)throw new Error(data.error||('فشل الخادم (HTTP '+response.status+').'));
-  if(typeof data.explanation!=='string'||!data.explanation.trim())throw new Error('عاد الخادم دون شرح صالح. تحقق من إعداد OpenAI API.');
-  aiExplanation.textContent=data.explanation.trim();
+  createAiWorker();
+  if(!aiReady)aiWorker.postMessage({type:'load'});
+  const sendWhenReady=()=>{
+   if(!aiWorker||!aiReady){setTimeout(sendWhenReady,300);return}
+   aiWorker.postMessage({type:'explain',payload});
+  };
+  sendWhenReady();
+  const started=Date.now();
+  const guard=()=>{
+   if(!aiRequestBusy)return;
+   if(Date.now()-started>180000){
+    aiExplanation.textContent='استغرق النموذج وقتًا طويلًا. أوقفناه لتجنب استهلاك موارد الجهاز؛ جرّب جهازًا أقوى.';
+    stopLocalAi(false);aiStatus('توقف بسبب انتهاء المهلة.');return;
+   }
+   setTimeout(guard,1000);
+  };
+  guard();
  }catch(error){
-  aiExplanation.textContent=error.name==='AbortError'?'انتهت مهلة طلب الشرح. حاول مرة أخرى.':(error.message||'تعذّر الاتصال بخادم الشرح. تحقق من عنوانه وإعداداته.');
- }finally{
-  clearTimeout(timer);aiRequestBusy=false;explainMoveButton.disabled=false;
+  aiExplanation.textContent=error.message||'تعذّر بدء النموذج.';
+  aiRequestBusy=false;explainMoveButton.disabled=false;
  }
 }
-
-document.getElementById('testAiEndpoint').addEventListener('click',async()=>{
- let endpoint='';
- try{endpoint=localStorage.getItem('kashaffAiEndpoint')||''}catch(_){}
- if(!endpoint){aiExplanation.textContent='احفظ عنوان الخادم أولًا.';return}
- const button=document.getElementById('testAiEndpoint');button.disabled=true;
- aiExplanation.textContent='جارٍ اختبار اتصال خادم الشرح...';
- try{
-  const response=await fetch(endpoint+'/api/health',{method:'GET',headers:{'Accept':'application/json'}});
-  const data=await response.json().catch(()=>({}));
-  if(!response.ok||!data.ready)throw new Error(data.error||'الخادم لم يكتمل إعداده.');
-  aiExplanation.textContent='الاتصال ناجح: الخادم جاهز ويعلن استخدام '+data.model+'. هذا الاختبار يتحقق من إعداد الخادم والمفتاح وحد الاستخدام؛ أما نجاح استدعاء النموذج فيُختبر عند طلب شرح نقلة.';
- }catch(error){aiExplanation.textContent=error.message||'تعذّر الاتصال بالخادم. تحقق من الرابط ونشر Worker وإعداداته.'}
- finally{button.disabled=false}
-});
 explainMoveButton.addEventListener('click',explainCurrentMove);
+stopAiButton.addEventListener('click',()=>stopLocalAi(true));
 
 document.getElementById('analyze').addEventListener('click',analyzeGame);
 render();
