@@ -302,12 +302,12 @@ function bootStockfish(){
   }
  });
 }
-function uciSearch(fen,depth){
+function uciSearch(fen,depth,timeoutMs=120000){
  return new Promise((resolve,reject)=>{
   if(!sfWorker||!sfReady){reject(new Error('المحرك غير جاهز'));return}
   const job={score:0,scoreSeen:false,depth:0,pv:null,bestmove:null,resolve:()=>resolve(job),reject};
   sfCurrent=job;sfWorker.postMessage('position fen '+fen);sfWorker.postMessage('go depth '+depth);
-  job.timer=setTimeout(()=>{if(sfCurrent===job){sfWorker.postMessage('stop');sfCurrent=null;reject(new Error('استغرق التحليل وقتًا أطول من المتوقع'))}},120000);
+  job.timer=setTimeout(()=>{if(sfCurrent===job){sfWorker.postMessage('stop');sfCurrent=null;reject(new Error('استغرق التحليل وقتًا أطول من المتوقع'))}},timeoutMs);
   const finish=job.resolve;job.resolve=()=>{clearTimeout(job.timer);finish()};
   const fail=job.reject;job.reject=err=>{clearTimeout(job.timer);fail(err)};
  });
@@ -401,8 +401,8 @@ async function reanalyzeCurrentMove(){
   const beforeFen=before.fen(),played=history[index];
   const after=new Chess(beforeFen);
   if(!after.move({from:played.from,to:played.to,promotion:played.promotion||'q'}))throw new Error('تعذّر تنفيذ النقلة المحددة في الوضعية.');
-  const beforeEval=await uciSearch(beforeFen,depth);
-  const afterEval=await uciSearch(after.fen(),depth);
+  const beforeEval=await uciSearch(beforeFen,depth,600000);
+  const afterEval=await uciSearch(after.fen(),depth,600000);
   const whiteBefore=beforeEval.score*(before.turn()==='w'?1:-1);
   const whiteAfter=afterEval.score*(after.turn()==='w'?1:-1);
   const loss=Math.max(0,Math.round(index%2===0?whiteBefore-whiteAfter:whiteAfter-whiteBefore));
