@@ -192,7 +192,7 @@ textarea,select{background:#211f1c!important;color:#f1eee8!important;border-colo
   </div>
   <p class="match-meta" id="matchMeta">معلومات المباراة تظهر بعد استيراد PGN</p>
   <hr style="border:0;border-top:1px solid #45413b;margin:12px 0">
-  التقييم الحالي: <strong id="evalCurrent">—</strong><br>عمق التحليل: <strong id="depthCurrent">—</strong><br>أفضل نقلة: <strong id="bestMove">—</strong><br>تصنيف النقلة: <strong id="moveClass">—</strong>
+  رد الخصم المتوقع: <strong id="evalCurrent">—</strong><br>عمق البحث: <strong id="depthCurrent">—</strong><br>البديل الأفضل: <strong id="bestMove">—</strong><br>خط الرد: <strong id="moveClass">—</strong>
  </div>
  <div class="eval-graph-box"><h3 class="section-title">📈 مخطط الأفضلية</h3><svg class="eval-graph" id="evalGraph" viewBox="0 0 600 120" preserveAspectRatio="none" role="img" aria-label="تغير تقييم المباراة عبر النقلات"><path class="eval-area" id="evalGraphArea" d=""/><polyline class="eval-line" id="evalGraphLine" points=""/><circle class="eval-current" id="evalGraphCurrent" cx="300" cy="60" r="5"/></svg><div class="eval-graph-legend"><span>أفضلية الأسود</span><span>متوازن</span><span>أفضلية الأبيض</span></div><p class="note" id="evalGraphNote">سيظهر الرسم بعد تحليل المباراة بواسطة Stockfish.</p></div>
  <h2 class="section-title">⚙️ تحليل المحرك</h2>
@@ -273,10 +273,10 @@ function render(){
  }
  const moveLabel=cursor?(Math.ceil(cursor/2))+(cursor%2===1?'.':'...')+' '+history[cursor-1].san:'بداية المباراة';document.getElementById('current').textContent=moveLabel;
  const currentReview=cursor>0?sfResults[cursor-1]:null;
- document.getElementById('evalCurrent').textContent=currentReview?(currentReview.loss+' cp خسارة تقديرية'):'—';
+ document.getElementById('evalCurrent').textContent=currentReview?(currentReview.replyPvSan||'لم يتوفر خط واضح'):'—';
  document.getElementById('depthCurrent').textContent=currentReview?String(currentReview.depth):'—';
  document.getElementById('bestMove').textContent=currentReview?currentReview.best:'—';
- document.getElementById('moveClass').textContent=currentReview?currentReview.label:'—';
+ document.getElementById('moveClass').textContent=currentReview?(currentReview.replyPvSan?'ردّ محسوب من Stockfish':'لا يوجد خط متاح'):'—';
  renderMoveList();
  updateReviewPanel();
  document.getElementById('prev').disabled=cursor===0;document.getElementById('start').disabled=cursor===0;
@@ -665,7 +665,7 @@ async function reanalyzeCurrentMove(){
   sfResults[index]={...(sfResults[index]||{}),n:index+1,side:index%2===0?'الأبيض':'الأسود',played:played.san,best,bestUci,pvSan:pvToSan(beforeFen,beforeEval.pv),replyPvSan:pvToSan(after.fen(),afterEval.pv),from:played.from,to:played.to,loss,label,depth};
   render();
   showBestArrow=true;updateReviewPanel();
-  out.innerHTML='<div><strong>اكتمل التحليل بعمق '+depth+'</strong></div><div class="eval-row"><span>النقلة التي لعبتها</span><b>'+played.san+'</b></div><div class="eval-row"><span>أفضل نقلة يقترحها Stockfish</span><b>'+best+'</b></div><div class="eval-row"><span>التقييم التصنيفي</span><b>'+label+'</b></div><div class="eval-row"><span>الخسارة التقديرية</span><b>'+loss+' cp</b></div><p class="note">هذا تحليل أعمق لهذه النقلة فقط، ولا يغيّر عمق التحليل التلقائي لبقية المباراة.</p>';
+  out.innerHTML='<div><strong>ماذا يستطيع الخصم أن يفعل بعد هذه النقلة؟</strong></div><div class="eval-row"><span>نقلتك</span><b>'+played.san+'</b></div><div class="eval-row"><span>أقوى رد متوقع</span><b>'+(sfResults[index].replyPvSan||'لم يظهر خط واضح')+'</b></div><div class="eval-row"><span>البديل الأفضل</span><b>'+best+'</b></div><p class="note">الخط أعلاه يبدأ من الوضعية بعد نقلتك، وأول نقلة فيه للخصم. هذا تحليل أعمق لهذه النقلة فقط.</p>';
   engineStatus('اكتملت إعادة تحليل النقلة '+(index+1)+' بعمق '+depth+'.');
  }catch(err){out.textContent=err.message||'تعذرت إعادة تحليل النقلة.';engineStatus('تعذرت إعادة التحليل.')}
  finally{analysisBusy=false;btn.disabled=!(history.length&&cursor>0)}
