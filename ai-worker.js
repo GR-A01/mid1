@@ -98,7 +98,28 @@ async function explain(payload) {
     if (!text) throw new Error('لم ينتج النموذج شرحًا نصيًا.');
     post('result', { text, device: activeDevice });
   } catch (error) {
-    post('error', { text: 'تعذّر توليد الشرح: '+(error && error.message ? error.message : String(error)) });
+    if (activeDevice === 'webgpu') {
+      try {
+        post('status', { text: 'تعذّر تنفيذ التوليد على GPU؛ نعيد تحميل النموذج على CPU...' });
+        generator = null;
+        generator = await pipeline('text-generation', MODEL, { dtype: 'q4' });
+        activeDevice = 'wasm';
+        const retry = await generator(prompt, {
+          max_new_tokens: 150,
+          do_sample: false,
+          return_full_text: false,
+          repetition_penalty: 1.08
+        });
+        const retryText = Array.isArray(retry) && retry[0] ? retry[0].generated_text : '';
+        if (typeof retryText !== 'string' || !retryText.trim()) throw new Error('لم ينتج CPU شرحًا نصيًا.');
+        post('result', { text: retryText.trim(), device: activeDevice });
+      } catch (fallbackError) {
+        generator = null;
+        post('error', { fatal: true, text: 'فشل GPU وCPU معًا: '+(fallbackError && fallbackError.message ? fallbackError.message : String(fallbackError)) });
+      }
+    } else {
+      post('error', { text: 'تعذّر توليد الشرح: '+(error && error.message ? error.message : String(error)) });
+    }
   } finally {
     generating = false;
   }
