@@ -62,8 +62,9 @@ async function explain(payload) {
   if (!generator) { post('error', { text: 'النموذج لم يصبح جاهزًا بعد.' }); return; }
   generating = true;
   let prompt = '';
+  let level = 'intermediate';
   try {
-    const level = ['beginner', 'intermediate', 'advanced'].includes(payload.level) ? payload.level : 'intermediate';
+    level = ['beginner', 'intermediate', 'advanced'].includes(payload.level) ? payload.level : 'intermediate';
     const levelGuide = {
       beginner: 'المستوى: مبتدئ. استخدم كلمات يومية وجملًا قصيرة، واشرح أي مصطلح شطرنجي فورًا. ركّز على القطعة المهددة، سلامة الملك، وما الذي ينبغي للاعب ملاحظته. لا تفترض معرفة الخطط أو التكتيكات.',
       intermediate: 'المستوى: متوسط. اشرح الفكرة التكتيكية أو الاستراتيجية، التهديد المباشر، دور القطع، والفرق العملي بين النقلة الملعوبة والبديل الأفضل. استخدم المصطلحات الشطرنجية المعروفة مع شرح موجز عند الحاجة.',
