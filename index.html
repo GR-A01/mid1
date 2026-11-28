@@ -148,6 +148,17 @@ textarea,select{background:#211f1c!important;color:#f1eee8!important;border-colo
 .timeline-move.good{border-color:#39834b;color:#a9dc9c}.timeline-move.best{border-color:#81b64c;color:#c5e6a5}
 @media(max-width:900px){.match-players{grid-template-columns:1fr 1fr}.match-player{padding:7px}.match-clock{font-size:14px;min-width:56px}.eval-graph{height:90px}}
 
+
+.move-list{display:grid;gap:3px;direction:ltr}
+.move-list-row{display:grid;grid-template-columns:30px minmax(0,1fr) minmax(0,1fr);gap:5px;align-items:center}
+.move-list-number{font:11px ui-monospace,monospace;color:#aaa49a;text-align:center}
+.move-list-button{display:flex;align-items:center;justify-content:space-between;gap:5px;min-width:0;min-height:31px;padding:5px 7px;border:1px solid transparent;border-radius:4px;background:#302e2a;color:#f1eee8;text-align:left;font:600 12px ui-monospace,monospace}
+.move-list-button.black{background:#242320}
+.move-list-button.current{background:#526f37;border-color:#a6d477;color:#fff}
+.move-list-button.blunder{color:#ff9999}.move-list-button.mistake{color:#ffc18b}.move-list-button.inaccuracy{color:#f1d77f}.move-list-button.good{color:#a9dc9c}.move-list-button.best{color:#c5e6a5}
+.move-list-grade{font:10px system-ui,sans-serif;opacity:.9;white-space:nowrap}
+.move-list-button:disabled{opacity:.35}
+
 </style>
 </head>
 <body>
@@ -226,6 +237,32 @@ if(typeof Chess==='undefined'){
  const game=new Chess();let initialPositionFen=game.fen(),history=[],cursor=0,selected=null,boardFlipped=false;
 const board=document.getElementById('board'),statusEl=document.getElementById('status');
 const glyph={wk:'♔',wq:'♕',wr:'♖',wb:'♗',wn:'♘',wp:'♙',bk:'♚',bq:'♛',br:'♜',bb:'♝',bn:'♞',bp:'♟'};
+
+function renderMoveList(){
+ const root=document.getElementById('moves');root.replaceChildren();
+ if(!history.length){root.textContent='لم يتم تحميل مباراة بعد.';return}
+ const wrap=document.createElement('div');wrap.className='move-list';
+ for(let i=0;i<history.length;i+=2){
+  const row=document.createElement('div');row.className='move-list-row';
+  const number=document.createElement('span');number.className='move-list-number';number.textContent=(Math.floor(i/2)+1)+'.';row.append(number);
+  for(let side=0;side<2;side++){
+   const index=i+side,move=history[index],button=document.createElement('button');
+   button.type='button';button.className='move-list-button '+(side?'black':'white');
+   if(!move){button.disabled=true;button.textContent='—';row.append(button);continue}
+   if(index+1===cursor)button.classList.add('current');
+   const result=sfResults[index];
+   if(result){const className=result.label==='خطأ فادح'?'blunder':result.label==='خطأ'?'mistake':result.label==='غير دقيقة'?'inaccuracy':result.label==='جيدة'?'good':'best';button.classList.add(className)}
+   const notation=document.createElement('span');notation.textContent=move.san;button.append(notation);
+   if(result){const grade=document.createElement('small');grade.className='move-list-grade';grade.textContent=result.label;button.append(grade)}
+   button.title=result?result.label+' · الأفضل: '+result.best:'الانتقال إلى النقلة '+(index+1);
+   button.addEventListener('click',()=>go(index+1));row.append(button);
+  }
+  wrap.append(row);
+ }
+ root.append(wrap);
+ const active=root.querySelector('.current');if(active)active.scrollIntoView({block:'nearest'});
+}
+
 function render(){
  board.innerHTML='';const b=game.board();const shownMove=cursor>0?history[cursor-1]:null;
  for(let r=0;r<8;r++)for(let c=0;c<8;c++){
@@ -240,7 +277,7 @@ function render(){
  document.getElementById('depthCurrent').textContent=currentReview?String(currentReview.depth):'—';
  document.getElementById('bestMove').textContent=currentReview?currentReview.best:'—';
  document.getElementById('moveClass').textContent=currentReview?currentReview.label:'—';
- document.getElementById('moves').textContent=history.length?formatMoves(history):'لم يتم تحميل مباراة بعد.';
+ renderMoveList();
  updateReviewPanel();
  document.getElementById('prev').disabled=cursor===0;document.getElementById('start').disabled=cursor===0;
  document.getElementById('reanalyzeMove').disabled=analysisBusy||cursor===0;
