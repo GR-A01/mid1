@@ -51,6 +51,83 @@ input[type=file]{display:none}
 .ai-settings-note{font-size:12px;line-height:1.7;color:var(--muted);margin:7px 0}
 .ai-model-status{font-size:12px;line-height:1.8;padding:9px;border-radius:9px;background:#172b45;color:#d8e7f7;overflow-wrap:anywhere}
 .top-moves-box{margin:12px 0;padding:13px;background:#0d1726;border:1px solid #45617d;border-radius:13px}.top-moves-box button{width:100%;margin-top:7px}.top-move-row{display:grid;grid-template-columns:minmax(0,1fr) auto;align-items:center;gap:8px;padding:9px 0;border-bottom:1px solid #26374d}.top-move-row:last-child{border-bottom:0}.top-move-main{min-width:0;line-height:1.7;font-size:13px}.top-move-main strong{color:#f3d38b}.top-move-main small{display:block;color:var(--muted);overflow-wrap:anywhere}.top-move-row button{width:auto;white-space:nowrap;margin:0;padding:8px 10px;min-height:36px;font-size:12px}
+
+/* KASHAFF visual refresh: familiar chess-analysis workspace, without changing app logic */
+:root{color-scheme:dark;--bg:#302e2b;--panel:#262421;--panel2:#211f1c;--line:#45413b;--text:#f1eee8;--muted:#aaa49a;--gold:#81b64c;--light:#eeeed2;--dark:#769656}
+html{background:#302e2b}
+body{background:#302e2b;color:#f1eee8;font-family:system-ui,-apple-system,"Segoe UI",Arial,sans-serif}
+body::before,body::after{display:none!important}
+header{min-height:64px;padding:10px clamp(14px,3vw,36px);background:#262421;border-bottom:1px solid #45413b;box-shadow:0 2px 8px #0003}
+.logo{width:42px;height:42px;border-radius:9px;background:#81b64c;color:#182116;box-shadow:none;font-size:27px}
+.brand{gap:10px}.brand h1{font-size:21px;letter-spacing:.3px}.brand p{font-size:12px;color:#aaa49a}
+main{direction:ltr;width:min(1480px,100%);margin:18px auto;padding:0 clamp(10px,1.8vw,24px);grid-template-columns:minmax(0,1.25fr) minmax(320px,.75fr);gap:16px;align-items:start}
+main>.panel{direction:rtl;background:#262421;border:1px solid #45413b;border-radius:12px;padding:16px;box-shadow:0 4px 16px #0003}
+main>section.panel{direction:rtl}
+main>aside.panel{direction:rtl}
+.board-stage{width:min(100%,820px);gap:10px}
+.board-wrap{width:min(100%,780px);padding:8px;background:#211f1c;border:1px solid #4d4941;border-radius:9px;box-shadow:0 4px 14px #0005}
+.board{border:0;border-radius:3px;background:#769656}
+.square.light{background:#eeeed2!important;background-image:none!important}
+.square.dark{background:#769656!important;background-image:none!important}
+.square.last-from,.square.last-to{box-shadow:inset 0 0 0 999px #f6f66988}
+.square.selected{box-shadow:inset 0 0 0 4px #f6f669!important;background-image:none!important}
+.piece-token{filter:drop-shadow(0 1px 1px #0005)}
+.piece-white{filter:drop-shadow(0 1px 1px #0005)}
+.piece-red{filter:drop-shadow(0 1px 1px #0005)}
+.square.light .coord-file,.square.light .coord-rank{color:#526b39}
+.square.dark .coord-file,.square.dark .coord-rank{color:#f3f0dd}
+.eval-column{color:#f1eee8}
+.eval-track{border:1px solid #5c574e;background:#33302b;border-radius:3px}
+.eval-black-fill{background:#33302b}
+.eval-white-fill{background:#f1eee8}
+.board-tools{gap:7px;margin-top:12px}
+button,.file-button{background:#3b3935;border:1px solid #514c44;color:#f1eee8;border-radius:7px;padding:9px 12px;min-height:40px;transition:background .15s,border-color .15s}
+button:hover,.file-button:hover{background:#4a4741;border-color:#777064}
+button.primary{background:#81b64c;border-color:#81b64c;color:#182116;font-weight:800}
+button.primary:hover{background:#91c65a}
+button:focus-visible,.file-button:focus-visible{outline:2px solid #b7dc83;outline-offset:2px}
+.section-title{font-size:16px;border-bottom:1px solid #45413b;padding-bottom:9px;margin-bottom:11px}
+.info-card,.analysis-box,.top-moves-box,.ai-explain-box{background:#211f1c;border:1px solid #45413b;border-radius:9px;box-shadow:none}
+.info-card strong{color:#a6d477}
+.review-banner{background:#33302b;border:1px solid #4b463e;color:#f1eee8;border-radius:9px;box-shadow:none}
+.review-icon{background:#81b64c;color:#182116;box-shadow:none;border-radius:8px}
+.review-copy p{color:#c1bbb0}
+.review-grade{background:#4a4741}
+.review-grade.good{background:#39834b}.review-grade.inaccuracy{background:#a88735;color:#17140d}.review-grade.mistake{background:#b76b32}.review-grade.blunder{background:#b83c3c}
+.review-action{background:#3b3935!important;border:1px solid #514c44!important}
+.review-action.active{border-color:#a6d477!important;color:#c6e6a5!important;box-shadow:inset 0 0 0 1px #a6d477}
+.move-timeline{scrollbar-color:#81b64c transparent}
+.timeline-number{color:#aaa49a}
+.timeline-move{background:#34312c;border:1px solid #4b463e;color:#f1eee8;border-radius:5px}
+.timeline-move.black{background:#282622}
+.timeline-move.current{background:#526f37;border-color:#a6d477;color:#fff}
+.moves{background:#211f1c;border-color:#45413b;color:#e9e5dc;border-radius:8px}
+textarea,select{background:#211f1c!important;color:#f1eee8!important;border-color:#514c44!important;border-radius:8px!important}
+.progress{background:#45413b}.progress>span{background:#81b64c}
+.ai-model-status{background:#33302b;color:#dcd6ca}
+.top-move-main strong,.tag{color:#b7dc83}
+.note,.ai-settings-note{color:#aaa49a}
+.best-arrow line{stroke:#e34b4b}.best-arrow marker path{fill:#e34b4b}
+@media(max-width:900px){
+ main{direction:rtl;grid-template-columns:minmax(0,1fr);margin:10px auto;gap:12px;padding:0 9px}
+ main>section.panel,main>aside.panel{width:100%}
+ main>.panel{padding:11px;border-radius:9px}
+ .board-stage{width:100%;gap:5px}
+ .board-wrap{padding:4px;border-radius:7px}
+ .board-tools button{flex:1 1 calc(50% - 8px);min-height:43px}
+ header{padding:10px 12px}
+}
+@media(min-width:901px){
+ main>section.panel{position:relative}
+ main>aside.panel{position:sticky;top:12px;max-height:calc(100vh - 24px);overflow:auto;scrollbar-width:thin;scrollbar-color:#555 transparent}
+}
+@media(max-width:420px){
+ .brand h1{font-size:19px}.brand p{font-size:11px}
+ .review-banner{gap:8px;padding:9px}
+ .review-icon{width:42px;height:42px;flex-basis:42px;font-size:25px}
+ .review-copy strong{font-size:13px}.review-copy p{font-size:11px}
+}
+
 </style>
 </head>
 <body>
