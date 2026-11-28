@@ -63,6 +63,15 @@ input[type=file]{display:none}
  <div class="info-card">الأبيض: <strong id="whitePlayer">—</strong><br>الأسود: <strong id="blackPlayer">—</strong><hr style="border:0;border-top:1px solid #29435f;margin:12px 0">التقييم الحالي: <strong id="evalCurrent">—</strong><br>عمق التحليل: <strong id="depthCurrent">10</strong><br>أفضل نقلة: <strong id="bestMove">—</strong><br>تصنيف النقلة: <strong id="moveClass">—</strong></div>
  <h2 class="section-title">⚙️ تحليل المحرك</h2>
  <div class="analysis-box"><button class="primary" id="analyze">تحليل المباراة بمحرك Stockfish</button><div class="status" id="engineStatus">المحرك غير محمّل. يتطلب الاتصال بالإنترنت عند أول تشغيل.</div><div class="progress"><span id="progressBar"></span></div><div class="analysis-result" id="analysisResult">حمّل مباراة PGN ثم ابدأ التحليل.</div></div>
+ <div class="analysis-box" id="deepReviewBox">
+  <h3 class="section-title">🔬 إعادة تحليل نقلة بعمق مخصص</h3>
+  <label for="customDepth" class="note">اختر عمق Stockfish (من 12 إلى 30)</label>
+  <select id="customDepth" style="width:100%;margin:8px 0 10px;padding:11px;border-radius:10px;background:#0c1625;color:var(--text);border:1px solid #40536d;font:inherit">
+   <option value="12">عمق 12</option><option value="13">عمق 13</option><option value="14">عمق 14</option><option value="15">عمق 15</option><option value="16" selected>عمق 16</option><option value="17">عمق 17</option><option value="18">عمق 18</option><option value="19">عمق 19</option><option value="20">عمق 20</option><option value="21">عمق 21</option><option value="22">عمق 22</option><option value="23">عمق 23</option><option value="24">عمق 24</option><option value="25">عمق 25</option><option value="26">عمق 26</option><option value="27">عمق 27</option><option value="28">عمق 28</option><option value="29">عمق 29</option><option value="30">عمق 30</option>
+  </select>
+  <button class="primary" id="reanalyzeMove" disabled>إعادة تحليل النقلة المحددة</button>
+  <div class="analysis-result" id="deepAnalysisResult">اختر نقلة من شريط النقلات، ثم أعد تحليلها بالعمق الذي تريده.</div>
+ </div>
  <div class="info-card">المحرك: <strong id="engine">Stockfish 19 Lite</strong><br>النقلة المعروضة: <strong id="current">بداية المباراة</strong></div>
  <h3 class="section-title">☷ سجل النقلات</h3><div class="moves" id="moves">لم يتم تحميل مباراة بعد.</div>
  <p class="note">يستخدم KASHAFF نسخة Stockfish 19 Lite أحادية الخيط للمتصفح. المحرك يعمل على جهازك داخل المتصفح، لكنه يحتاج تنزيل ملفاته من الإنترنت أول مرة. دقة التصنيف تقريبية وتتأثر بعمق البحث.</p>
@@ -100,6 +109,7 @@ function render(){
  document.getElementById('moves').textContent=history.length?formatMoves(history):'لم يتم تحميل مباراة بعد.';
  updateReviewPanel();
  document.getElementById('prev').disabled=cursor===0;document.getElementById('start').disabled=cursor===0;
+ document.getElementById('reanalyzeMove').disabled=analysisBusy||cursor===0;
  document.getElementById('next').disabled=cursor===history.length;document.getElementById('end').disabled=cursor===history.length;
 }
 let showBestArrow=false;
@@ -292,12 +302,12 @@ function bootStockfish(){
   }
  });
 }
-function uciSearch(fen,depth){
+function uciSearch(fen,depth,timeoutMs=120000){
  return new Promise((resolve,reject)=>{
   if(!sfWorker||!sfReady){reject(new Error('المحرك غير جاهز'));return}
   const job={score:0,scoreSeen:false,depth:0,pv:null,bestmove:null,resolve:()=>resolve(job),reject};
   sfCurrent=job;sfWorker.postMessage('position fen '+fen);sfWorker.postMessage('go depth '+depth);
-  job.timer=setTimeout(()=>{if(sfCurrent===job){sfWorker.postMessage('stop');sfCurrent=null;reject(new Error('استغرق التحليل وقتًا أطول من المتوقع'))}},120000);
+  job.timer=setTimeout(()=>{if(sfCurrent===job){sfWorker.postMessage('stop');sfCurrent=null;reject(new Error('استغرق التحليل وقتًا أطول من المتوقع'))}},timeoutMs);
   const finish=job.resolve;job.resolve=()=>{clearTimeout(job.timer);finish()};
   const fail=job.reject;job.reject=err=>{clearTimeout(job.timer);fail(err)};
  });
@@ -370,6 +380,43 @@ async function analyzeGame(){
  }catch(err){engineStatus(err.message||'حدث خطأ أثناء التحليل.');document.getElementById('analysisResult').textContent='لم يكتمل التحليل. يمكنك إعادة المحاولة بعد التأكد من الاتصال بالإنترنت.'}
  finally{analysisBusy=false;btn.disabled=false}
 }
+
+async function reanalyzeCurrentMove(){
+ if(analysisBusy)return;
+ if(!history.length||cursor===0){document.getElementById('deepAnalysisResult').textContent='اختر نقلة من شريط النقلات أولًا.';return}
+ const index=cursor-1,depth=Number(document.getElementById('customDepth').value);
+ if(!Number.isInteger(depth)||depth<12||depth>30){document.getElementById('deepAnalysisResult').textContent='اختر عمقًا بين 12 و30.';return}
+ analysisBusy=true;
+ const btn=document.getElementById('reanalyzeMove');btn.disabled=true;
+ const out=document.getElementById('deepAnalysisResult');
+ out.textContent='جارٍ تجهيز الوضعية وتحليل النقلة بعمق '+depth+'...';
+ try{
+  engineStatus('جارٍ تجهيز Stockfish لإعادة تحليل النقلة...');
+  await bootStockfish();
+  const before=new Chess();
+  for(let i=0;i<index;i++){
+   const m=history[i];
+   if(!before.move({from:m.from,to:m.to,promotion:m.promotion||'q'}))throw new Error('تعذّر إعادة بناء الوضعية قبل النقلة المحددة.');
+  }
+  const beforeFen=before.fen(),played=history[index];
+  const after=new Chess(beforeFen);
+  if(!after.move({from:played.from,to:played.to,promotion:played.promotion||'q'}))throw new Error('تعذّر تنفيذ النقلة المحددة في الوضعية.');
+  const beforeEval=await uciSearch(beforeFen,depth,600000);
+  const afterEval=await uciSearch(after.fen(),depth,600000);
+  const whiteBefore=beforeEval.score*(before.turn()==='w'?1:-1);
+  const whiteAfter=afterEval.score*(after.turn()==='w'?1:-1);
+  const loss=Math.max(0,Math.round(index%2===0?whiteBefore-whiteAfter:whiteAfter-whiteBefore));
+  const bestUci=beforeEval.bestmove,best=sanFromUci(beforeFen,bestUci),label=classifyLoss(loss);
+  sfResults[index]={...(sfResults[index]||{}),n:index+1,side:index%2===0?'الأبيض':'الأسود',played:played.san,best,bestUci,from:played.from,to:played.to,loss,label,depth};
+  render();
+  showBestArrow=true;updateReviewPanel();
+  out.innerHTML='<div><strong>اكتمل التحليل بعمق '+depth+'</strong></div><div class="eval-row"><span>النقلة التي لعبتها</span><b>'+played.san+'</b></div><div class="eval-row"><span>أفضل نقلة يقترحها Stockfish</span><b>'+best+'</b></div><div class="eval-row"><span>التقييم التصنيفي</span><b>'+label+'</b></div><div class="eval-row"><span>الخسارة التقديرية</span><b>'+loss+' cp</b></div><p class="note">هذا تحليل أعمق لهذه النقلة فقط، ولا يغيّر عمق التحليل التلقائي لبقية المباراة.</p>';
+  engineStatus('اكتملت إعادة تحليل النقلة '+(index+1)+' بعمق '+depth+'.');
+ }catch(err){out.textContent=err.message||'تعذرت إعادة تحليل النقلة.';engineStatus('تعذرت إعادة التحليل.')}
+ finally{analysisBusy=false;btn.disabled=!(history.length&&cursor>0)}
+}
+document.getElementById('reanalyzeMove').addEventListener('click',reanalyzeCurrentMove);
+
 document.getElementById('analyze').addEventListener('click',analyzeGame);
 render();
 if('serviceWorker' in navigator){window.addEventListener('load',()=>navigator.serviceWorker.register('./sw.js').catch(()=>{}))}
