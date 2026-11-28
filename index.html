@@ -149,16 +149,16 @@ function tap(sq){
 function go(n){game.reset();for(let i=0;i<n;i++)game.move(history[i]);cursor=n;selected=null;render()}
 document.getElementById('start').onclick=()=>go(0);document.getElementById('prev').onclick=()=>go(Math.max(0,cursor-1));document.getElementById('next').onclick=()=>go(Math.min(history.length,cursor+1));document.getElementById('end').onclick=()=>go(history.length);
 function parsePgnFallback(text){
- const headers={};let body=String(text||'').replace(/^\\uFEFF/,'');
- body=body.replace(/^\\s*\\[([^\\s]+)\\s+"((?:\\\\.|[^"])*)"\\s*\\]\\s*$/gm,(_,k,v)=>{headers[k]=v.replace(/\\\\"/g,'"').replace(/\\\\\\\\/g,'\\\\');return ' '});
- body=body.replace(/\\{[^}]*\\}/gs,' ').replace(/;[^\\r\\n]*/g,' ');
+ const headers={};let body=String(text||'').replace(/^\uFEFF/,'');
+ body=body.replace(/^\s*\[([^\s]+)\s+"((?:\\.|[^"])*)"\s*\]\s*$/gm,(_,k,v)=>{headers[k]=v.replace(/\\"/g,'"').replace(/\\\\/g,'\\');return ' '});
+ body=body.replace(/\{[^}]*\}/gs,' ').replace(/;[^\r\n]*/g,' ');
  let clean='',depth=0;
  for(const ch of body){if(ch==='('){depth++;continue}if(ch===')'&&depth){depth--;continue}if(!depth)clean+=ch}
- const tokens=clean.replace(/\\$\\d+/g,' ').split(/\\s+/).filter(Boolean),candidate=new Chess();
+ const tokens=clean.replace(/\$\d+/g,' ').split(/\s+/).filter(Boolean),candidate=new Chess();
  if(headers.FEN&&!candidate.load(headers.FEN))return {error:'وضعية FEN في رأس PGN غير صالحة.'};
  for(let token of tokens){
-  token=token.replace(/^\\d+\\.(?:\\.\\.)?/,'').replace(/^\\.+/,'');
-  if(!token||/^\\d+\\.{1,3}$/.test(token)||/^(1-0|0-1|1\\/2-1\\/2|\\*)$/.test(token))continue;
+  token=token.replace(/^\d+\.(?:\.\.)?/,'').replace(/^\.+/,'');
+  if(!token||/^\d+\.{1,3}$/.test(token)||/^(1-0|0-1|1\/2-1\/2|\*)$/.test(token))continue;
   token=token.replace(/[!?]+$/,'');
   const move=candidate.move(token,{sloppy:true});
   if(!move)return {error:'النقلة غير مفهومة أو غير قانونية: '+token+' عند النقلة '+(candidate.history().length+1)+'.'};
@@ -166,7 +166,7 @@ function parsePgnFallback(text){
  return {candidate,headers};
 }
 function loadPgn(text){
- const source=String(text||'').replace(/^\\uFEFF/,'').trim();
+ const source=String(text||'').replace(/^\uFEFF/,'').trim();
  let candidate=new Chess(),ok=false;
  try{ok=candidate.load_pgn(source)}catch(e){ok=false}
  let headers=candidate.header();
@@ -178,9 +178,10 @@ function loadPgn(text){
  const startFen=headers&&headers.FEN?headers.FEN:null;
  const nextGame=new Chess();
  if(startFen&&!nextGame.load(startFen)){statusEl.textContent='تعذّر تحميل وضعية البداية المحددة في PGN.';return false}
- const moves=candidate.history({verbose:true});
+ const initialFen=nextGame.fen(),moves=candidate.history({verbose:true});
  for(const move of moves){const replayed=nextGame.move({from:move.from,to:move.to,promotion:move.promotion||'q'});if(!replayed){statusEl.textContent='تعذّر إعادة بناء المباراة عند النقلة '+(nextGame.history().length+1)+'.';return false}}
- game.load(nextGame.fen());
+ game.load(initialFen);
+ for(const move of moves)game.move({from:move.from,to:move.to,promotion:move.promotion||'q'});
  history=game.history({verbose:true});cursor=history.length;selected=null;sfResults=[];
  document.getElementById('whitePlayer').textContent=headers&&headers.White?headers.White:'—';
  document.getElementById('blackPlayer').textContent=headers&&headers.Black?headers.Black:'—';
