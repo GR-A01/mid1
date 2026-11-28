@@ -336,7 +336,7 @@ function classifyLoss(loss){
 }
 function pvToSan(fen,pv){
  if(!pv)return '';
- try{const g=new Chess(fen),out=[];for(const u of pv.split(/\\s+/).slice(0,5)){if(!/^[a-h][1-8][a-h][1-8][qrbn]?$/.test(u))break;const m=g.move({from:u.slice(0,2),to:u.slice(2,4),promotion:u.length>4?u[4]:'q'});if(!m)break;out.push(m.san)}return out.join(' ')}catch(e){return ''}
+ try{const g=new Chess(fen),out=[];for(const u of pv.split(/\s+/).slice(0,5)){if(!/^[a-h][1-8][a-h][1-8][qrbn]?$/.test(u))break;const m=g.move({from:u.slice(0,2),to:u.slice(2,4),promotion:u.length>4?u[4]:'q'});if(!m)break;out.push(m.san)}return out.join(' ')}catch(e){return ''}
 }
 function updateEvaluationBar(){
  const positionEval=sfPositionEvals[cursor],track=document.getElementById('evalWhiteFill');
