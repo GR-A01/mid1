@@ -128,6 +128,26 @@ textarea,select{background:#211f1c!important;color:#f1eee8!important;border-colo
  .review-copy strong{font-size:13px}.review-copy p{font-size:11px}
 }
 
+
+/* Match-review additions */
+.match-players{display:grid;gap:7px;margin:0 0 12px;direction:ltr}
+.match-player{display:flex;align-items:center;gap:10px;padding:9px 11px;border:1px solid #45413b;border-radius:8px;background:#211f1c;min-width:0}
+.match-piece{width:28px;height:28px;display:grid;place-items:center;border-radius:6px;font-size:21px;flex:0 0 auto}
+.match-player.white .match-piece{background:#eeeae0;color:#282622}
+.match-player.black .match-piece{background:#4a4741;color:#f1eee8}
+.match-player-name{min-width:0;flex:1;text-align:left;font-size:13px;font-weight:750;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.match-clock{font:700 17px ui-monospace,monospace;background:#383631;border-radius:5px;padding:5px 9px;min-width:66px;text-align:center;color:#f1eee8}
+.match-meta{font-size:11px;color:#aaa49a;text-align:right;margin:0 2px 12px}
+.eval-graph-box{background:#211f1c;border:1px solid #45413b;border-radius:9px;padding:12px;margin:12px 0}
+.eval-graph{display:block;width:100%;height:112px;background:linear-gradient(to bottom,transparent 49.5%,#5a554c 50%,transparent 50.5%);border-radius:5px;overflow:visible}
+.eval-graph .eval-area{fill:#81b64c22;stroke:none}
+.eval-graph .eval-line{fill:none;stroke:#9acb68;stroke-width:2.5;stroke-linecap:round;stroke-linejoin:round}
+.eval-graph .eval-current{fill:#f1eee8;stroke:#81b64c;stroke-width:2.5}
+.eval-graph-legend{display:flex;justify-content:space-between;color:#aaa49a;font-size:11px;margin-top:5px}
+.move-grade-dot{display:inline-block;width:7px;height:7px;border-radius:50%;margin-inline-start:5px;background:#81b64c}
+.timeline-move.good{border-color:#39834b;color:#a9dc9c}.timeline-move.best{border-color:#81b64c;color:#c5e6a5}
+@media(max-width:900px){.match-players{grid-template-columns:1fr 1fr}.match-player{padding:7px}.match-clock{font-size:14px;min-width:56px}.eval-graph{height:90px}}
+
 </style>
 </head>
 <body>
@@ -154,7 +174,16 @@ textarea,select{background:#211f1c!important;color:#f1eee8!important;border-colo
 </section>
 <aside class="panel">
  <h2 class="section-title">🏆 معلومات المباراة</h2>
- <div class="info-card">الأبيض: <strong id="whitePlayer">—</strong><br>الأسود: <strong id="blackPlayer">—</strong><hr style="border:0;border-top:1px solid #29435f;margin:12px 0">التقييم الحالي: <strong id="evalCurrent">—</strong><br>عمق التحليل: <strong id="depthCurrent">10</strong><br>أفضل نقلة: <strong id="bestMove">—</strong><br>تصنيف النقلة: <strong id="moveClass">—</strong></div>
+ <div class="info-card">
+  <div class="match-players">
+   <div class="match-player white"><span class="match-piece">♙</span><strong class="match-player-name" id="whitePlayer">الأبيض</strong><span class="match-clock" id="whiteClock">—:—</span></div>
+   <div class="match-player black"><span class="match-piece">♟</span><strong class="match-player-name" id="blackPlayer">الأسود</strong><span class="match-clock" id="blackClock">—:—</span></div>
+  </div>
+  <p class="match-meta" id="matchMeta">معلومات المباراة تظهر بعد استيراد PGN</p>
+  <hr style="border:0;border-top:1px solid #45413b;margin:12px 0">
+  التقييم الحالي: <strong id="evalCurrent">—</strong><br>عمق التحليل: <strong id="depthCurrent">—</strong><br>أفضل نقلة: <strong id="bestMove">—</strong><br>تصنيف النقلة: <strong id="moveClass">—</strong>
+ </div>
+ <div class="eval-graph-box"><h3 class="section-title">📈 مخطط الأفضلية</h3><svg class="eval-graph" id="evalGraph" viewBox="0 0 600 120" preserveAspectRatio="none" role="img" aria-label="تغير تقييم المباراة عبر النقلات"><path class="eval-area" id="evalGraphArea" d=""/><polyline class="eval-line" id="evalGraphLine" points=""/><circle class="eval-current" id="evalGraphCurrent" cx="300" cy="60" r="5"/></svg><div class="eval-graph-legend"><span>أفضلية الأسود</span><span>متوازن</span><span>أفضلية الأبيض</span></div><p class="note" id="evalGraphNote">سيظهر الرسم بعد تحليل المباراة بواسطة Stockfish.</p></div>
  <h2 class="section-title">⚙️ تحليل المحرك</h2>
  <div class="analysis-box"><button class="primary" id="analyze">تحليل المباراة بمحرك Stockfish</button><div class="status" id="engineStatus">المحرك غير محمّل. يتطلب الاتصال بالإنترنت عند أول تشغيل.</div><div class="progress"><span id="progressBar"></span></div><div class="analysis-result" id="analysisResult">حمّل مباراة PGN ثم ابدأ التحليل.</div></div>
  <div class="top-moves-box" id="topMovesBox"><h3 class="section-title">♟ أفضل 3 نقلات من Stockfish</h3><p class="ai-settings-note">حلّل الوضعية الحالية عند الطلب لعرض أفضل ثلاثة اختيارات وتقييم كل منها. اختر «عرض السهم» لرؤية مسار النقلة على الرقعة.</p><button class="primary" id="analyzeTopMoves" type="button">احسب أفضل 3 نقلات</button><div class="analysis-result" id="topMovesResult" aria-live="polite">انتقل إلى الوضعية التي تريد تحليلها، ثم اطلب أفضل 3 نقلات.</div></div>
@@ -219,6 +248,28 @@ function render(){
 }
 let showBestArrow=false;
 let selectedVariationUci=null,selectedVariationFen=null;
+
+function renderEvaluationGraph(){
+ const line=document.getElementById('evalGraphLine'),area=document.getElementById('evalGraphArea'),marker=document.getElementById('evalGraphCurrent'),note=document.getElementById('evalGraphNote');
+ const values=[],replay=new Chess(initialPositionFen);
+ for(let i=0;i<sfPositionEvals.length;i++){
+  const item=sfPositionEvals[i];
+  if(item&&Number.isFinite(item.score)){
+   const whiteScore=item.score*(replay.turn()==='w'?1:-1);
+   values.push({index:i,score:Math.max(-1000,Math.min(1000,whiteScore))});
+  }
+  if(i<history.length){const m=history[i];replay.move({from:m.from,to:m.to,promotion:m.promotion||'q'});}
+ }
+ if(!values.length){line.setAttribute('points','');area.setAttribute('d','');marker.setAttribute('opacity','0');note.textContent='سيظهر الرسم بعد تحليل المباراة بواسطة Stockfish.';return}
+ const maxIndex=Math.max(1,history.length),x=i=>30+(i/maxIndex)*540,y=v=>60-(v/1000)*49;
+ const points=values.map(v=>x(v.index).toFixed(1)+','+y(v.score).toFixed(1)).join(' ');
+ line.setAttribute('points',points);
+ area.setAttribute('d','M '+x(values[0].index)+' 60 L '+points.replace(/,/g,' ')+' L '+x(values[values.length-1].index)+' 60 Z');
+ const current=values.reduce((best,v)=>Math.abs(v.index-cursor)<Math.abs(best.index-cursor)?v:best,values[0]);
+ marker.setAttribute('cx',x(current.index));marker.setAttribute('cy',y(current.score));marker.setAttribute('opacity','1');
+ note.textContent=values.length+' من '+(history.length+1)+' وضعية محللة · المؤشر يوضح أقرب تقييم للنقلة المعروضة.';
+}
+
 function updateReviewPanel(){
  updateEvaluationBar();
  const row=cursor>0?sfResults[cursor-1]:null;
@@ -232,13 +283,14 @@ function updateReviewPanel(){
   comment.textContent=mover+' لعب '+row.played+'، بينما يقترح Stockfish '+row.best+' كأفضل بديل. '+detail+' خسارة التقييم: '+row.loss+' سنتيبيدون.'+line;
   badge.textContent=row.label;badge.className='review-grade '+(row.label==='خطأ فادح'?'blunder':row.label==='خطأ'?'mistake':row.label==='غير دقيقة'?'inaccuracy':row.label==='جيدة'?'good':'');
  }
+ renderEvaluationGraph();
  const timeline=document.getElementById('moveTimeline');timeline.replaceChildren();
  if(!history.length){const empty=document.createElement('span');empty.className='timeline-empty';empty.textContent='سيظهر تسلسل النقلات هنا بعد تحميل PGN';timeline.append(empty)}
  else{
   for(let i=0;i<history.length;i++){
    if(i%2===0){const num=document.createElement('span');num.className='timeline-number';num.textContent=(Math.floor(i/2)+1)+'.';timeline.append(num)}
    const b=document.createElement('button');b.type='button';b.className='timeline-move '+(i%2?'black':'white')+(i+1===cursor?' current':'');
-   const r=sfResults[i];if(r&&r.label==='خطأ فادح')b.classList.add('blunder');else if(r&&r.label==='خطأ')b.classList.add('mistake');else if(r&&r.label==='غير دقيقة')b.classList.add('inaccuracy');
+   const r=sfResults[i];if(r&&r.label==='أفضل نقلة')b.classList.add('best');else if(r&&r.label==='جيدة')b.classList.add('good');else if(r&&r.label==='خطأ فادح')b.classList.add('blunder');else if(r&&r.label==='خطأ')b.classList.add('mistake');else if(r&&r.label==='غير دقيقة')b.classList.add('inaccuracy');
    b.textContent=history[i].san;b.title=r?r.label+' — أفضل نقلة: '+r.best:'انتقل إلى النقلة '+(i+1);b.onclick=()=>go(i+1);timeline.append(b);
   }
   const active=timeline.querySelector('.current');if(active)active.scrollIntoView({block:'nearest',inline:'nearest'});
@@ -313,8 +365,11 @@ function loadPgn(text){
  initialPositionFen=initialFen;game.load(initialFen);
  for(const move of moves)game.move({from:move.from,to:move.to,promotion:move.promotion||'q'});
  history=game.history({verbose:true});cursor=history.length;selected=null;sfResults=[];sfPositionEvals=[];showBestArrow=false;
- document.getElementById('whitePlayer').textContent=headers&&headers.White?headers.White:'—';
- document.getElementById('blackPlayer').textContent=headers&&headers.Black?headers.Black:'—';
+ document.getElementById('whitePlayer').textContent=headers&&headers.White?headers.White:'الأبيض';
+ document.getElementById('blackPlayer').textContent=headers&&headers.Black?headers.Black:'الأسود';
+ const meta=[headers&&headers.Event,headers&&headers.Date,headers&&headers.TimeControl?'وقت اللعب: '+headers.TimeControl:null].filter(Boolean).join(' · ');
+ document.getElementById('matchMeta').textContent=meta||'مباراة مستوردة · '+history.length+' نقلة';
+ document.getElementById('whiteClock').textContent='—:—';document.getElementById('blackClock').textContent='—:—';
  render();statusEl.textContent='تم تحميل المباراة بنجاح — '+history.length+' نقلة.';return true;
 }
 document.getElementById('loadPgn').onclick=()=>{const t=document.getElementById('pgnText').value;if(!t.trim()){statusEl.textContent='الصق نص PGN أولًا في المربع.';return}loadPgn(t)};
