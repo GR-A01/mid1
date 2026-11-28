@@ -543,7 +543,7 @@ async function explainCurrentMove(){
   createAiWorker();
   if(!aiReady)aiWorker.postMessage({type:'load'});
   const sendWhenReady=()=>{
-   if(!aiWorker||!aiReady){setTimeout(sendWhenReady,300);return}
+   if(!aiWorker)return;if(!aiReady){setTimeout(sendWhenReady,300);return}
    aiWorker.postMessage({type:'explain',payload});
   };
   sendWhenReady();
