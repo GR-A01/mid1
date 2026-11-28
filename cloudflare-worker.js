@@ -23,14 +23,19 @@ export default {
         status: 204,
         headers: {
           "Access-Control-Allow-Origin": ALLOWED_ORIGIN,
-          "Access-Control-Allow-Methods": "POST, OPTIONS",
+          "Access-Control-Allow-Methods": "GET, POST, OPTIONS",
           "Access-Control-Allow-Headers": "Content-Type",
           "Access-Control-Max-Age": "86400",
           "Vary": "Origin"
         }
       });
     }
-    if (new URL(request.url).pathname !== "/api/explain") return json({ error: "المسار غير موجود." }, 404, origin);
+    const pathname = new URL(request.url).pathname;
+    if (pathname === "/api/health" && request.method === "GET") {
+      const ready = Boolean(env.OPENAI_API_KEY && env.AI_LIMITER);
+      return json({ ready, model: MODEL, keyConfigured: Boolean(env.OPENAI_API_KEY), rateLimitConfigured: Boolean(env.AI_LIMITER) }, ready ? 200 : 503, origin);
+    }
+    if (pathname !== "/api/explain") return json({ error: "المسار غير موجود." }, 404, origin);
     if (request.method !== "POST") return json({ error: "طريقة الطلب غير مدعومة." }, 405, origin);
     if (!env.OPENAI_API_KEY) return json({ error: "لم يتم إعداد مفتاح OpenAI في الخادم بعد." }, 503, origin);
     if (!env.AI_LIMITER) return json({ error: "لم يتم إعداد حد الاستخدام في Cloudflare بعد." }, 503, origin);
