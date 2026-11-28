@@ -61,6 +61,7 @@ async function explain(payload) {
   if (generating) return;
   if (!generator) { post('error', { text: 'النموذج لم يصبح جاهزًا بعد.' }); return; }
   generating = true;
+  let prompt = '';
   try {
     const facts = {
       fen_before: clean(payload.fen_before, 120),
@@ -74,7 +75,7 @@ async function explain(payload) {
       stockfish_depth: Math.max(1, Math.min(30, Number(payload.depth) || 12)),
       principal_variation: clean(payload.pv_san, 160)
     };
-    const prompt = [
+    prompt = [
       'أنت مدرب شطرنج عربي. اشرح للاعب مبتدئ النقلة التالية بلغة عربية واضحة ومختصرة.',
       'بيانات Stockfish هي مرجع التقييم. لا تخترع تهديدات أو نقلات أو قطعًا غير موجودة.',
       'اشرح الفكرة الملموسة في 3 إلى 5 جمل: ما أثر النقلة، لماذا أفضل نقلة أفضل، وما الدرس العملي.',
