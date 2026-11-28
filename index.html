@@ -93,6 +93,7 @@ input[type=file]{display:none}
   <label for="aiEndpoint" class="note">عنوان خادم KASHAFF الآمن</label>
   <input id="aiEndpoint" type="url" inputmode="url" autocomplete="url" placeholder="https://kashaff-ai.example.workers.dev" aria-label="عنوان خادم شرح النقلات">
   <button id="saveAiEndpoint" type="button">حفظ عنوان الخادم</button>
+  <button id="testAiEndpoint" type="button">اختبار اتصال الخادم</button>
   <p class="ai-settings-note">أدخل عنوان Cloudflare Worker بعد نشره. لا تضع مفتاح OpenAI هنا؛ المفتاح يبقى محفوظًا في الخادم.</p>
   <button class="primary" id="explainMove" type="button">اشرح لي النقلة الحالية</button>
   <div class="ai-explanation" id="aiExplanation" role="status" aria-live="polite"></div>
@@ -534,6 +535,21 @@ async function explainCurrentMove(){
   clearTimeout(timer);aiRequestBusy=false;explainMoveButton.disabled=false;
  }
 }
+
+document.getElementById('testAiEndpoint').addEventListener('click',async()=>{
+ let endpoint='';
+ try{endpoint=localStorage.getItem('kashaffAiEndpoint')||''}catch(_){}
+ if(!endpoint){aiExplanation.textContent='احفظ عنوان الخادم أولًا.';return}
+ const button=document.getElementById('testAiEndpoint');button.disabled=true;
+ aiExplanation.textContent='جارٍ اختبار اتصال خادم الشرح...';
+ try{
+  const response=await fetch(endpoint+'/api/health',{method:'GET',headers:{'Accept':'application/json'}});
+  const data=await response.json().catch(()=>({}));
+  if(!response.ok||!data.ready)throw new Error(data.error||'الخادم لم يكتمل إعداده.');
+  aiExplanation.textContent='الاتصال ناجح: الخادم جاهز ويعلن استخدام '+data.model+'. هذا الاختبار يتحقق من إعداد الخادم والمفتاح وحد الاستخدام؛ أما نجاح استدعاء النموذج فيُختبر عند طلب شرح نقلة.';
+ }catch(error){aiExplanation.textContent=error.message||'تعذّر الاتصال بالخادم. تحقق من الرابط ونشر Worker وإعداداته.'}
+ finally{button.disabled=false}
+});
 explainMoveButton.addEventListener('click',explainCurrentMove);
 
 document.getElementById('analyze').addEventListener('click',analyzeGame);
