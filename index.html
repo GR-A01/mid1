@@ -891,6 +891,7 @@ async function explainCurrentMove(){
 }
 explainMoveButton.addEventListener('click',explainCurrentMove);
 stopAiButton.addEventListener('click',()=>stopLocalAi(true));
+document.getElementById('aiDeviceMode').addEventListener('change',()=>{if(aiWorker&&!aiRequestBusy)stopLocalAi(false);else if(aiRequestBusy)aiStatus('سيُطبّق اختيار GPU/CPU الجديد عند إعادة تحميل النموذج بعد إيقاف الشرح الحالي.');});
 document.addEventListener("visibilitychange",()=>{if(document.hidden&&aiWorker&&!aiRequestBusy)scheduleAiUnload(45000);else if(!document.hidden&&aiWorker&&!aiRequestBusy)scheduleAiUnload()});
 
 
