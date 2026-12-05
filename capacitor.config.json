@@ -1,0 +1,10 @@
+{
+  "appId": "com.kashaff.chess",
+  "appName": "KASHAFF",
+  "webDir": "www",
+  "bundledWebRuntime": false,
+  "android": {
+    "allowMixedContent": false,
+    "webContentsDebuggingEnabled": false
+  }
+}
