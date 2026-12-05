@@ -1,10 +1,10 @@
 const CACHE='kashaff-v30';
-const OTA_CACHE='kashaff-ota-v1';
+const OTA_META='kashaff-ota-meta';
 const OTA_MANIFEST='https://gr-a01.github.io/mid1/ota-manifest.json';
 self.addEventListener('install',event=>event.waitUntil(self.skipWaiting()));
 self.addEventListener('activate',event=>event.waitUntil((async()=>{
  const keys=await caches.keys();
- await Promise.all(keys.filter(k=>k.startsWith('kashaff-')&&k!==CACHE&&k!==OTA_CACHE).map(k=>caches.delete(k)));
+ await Promise.all(keys.filter(k=>k.startsWith('kashaff-')&&k!==CACHE&&k!==OTA_META&&!k.startsWith('kashaff-ota-stage-')).map(k=>caches.delete(k)));
  await self.clients.claim();
 })()));
 async function checkOta(){
@@ -12,10 +12,13 @@ async function checkOta(){
  if(!response.ok)throw new Error('تعذر الوصول إلى خادم التحديثات ('+response.status+').');
  const manifest=await response.json();
  if(!manifest.version||!Array.isArray(manifest.files)||!manifest.files.length)throw new Error('ملف التحديث غير صالح.');
- const ota=await caches.open(OTA_CACHE);
- const previous=await ota.match(new URL('__ota_version__',self.registration.scope).href);
+ const meta=await caches.open(OTA_META);
+ const versionKey=new URL('__ota_version__',self.registration.scope).href;
+ const previous=await meta.match(versionKey);
  const oldVersion=previous?await previous.text():'';
  if(oldVersion===manifest.version)return {ok:true,updated:false,version:manifest.version};
+ const stageName='kashaff-ota-stage-'+manifest.version.replace(/[^a-zA-Z0-9_-]/g,'_');
+ const stage=await caches.open(stageName);
  const staged=[];
  for(const file of manifest.files){
   if(typeof file.path!=='string'||file.path.startsWith('/')||file.path.includes('..')||!/^([\w./-]+)$/.test(file.path))throw new Error('مسار ملف غير آمن.');
@@ -29,8 +32,13 @@ async function checkOta(){
   staged.push({path:file.path,response:new Response(bytes,{status:200,headers:{'Content-Type':file.contentType||'application/octet-stream','Cache-Control':'no-store'}})});
  }
  // Stage only after every file has passed integrity verification.
- for(const item of staged)await ota.put(new URL(item.path,self.registration.scope).href,item.response);
- await ota.put(new URL('__ota_version__',self.registration.scope).href,new Response(manifest.version));
+ for(const item of staged){
+  const key=new URL(item.path,self.registration.scope).href;
+  await stage.put(key,item.response);
+  if(item.path==='index.html')await stage.put(new URL('./',self.registration.scope).href,item.response.clone());
+ }
+ // Commit the active version pointer only after every verified file is stored.
+ await meta.put(versionKey,new Response(manifest.version));
  return {ok:true,updated:true,version:manifest.version};
 }
 self.addEventListener('message',event=>{
@@ -43,9 +51,14 @@ self.addEventListener('fetch',event=>{
  const url=new URL(event.request.url);
  if(url.origin!==location.origin)return;
  event.respondWith((async()=>{
-  const ota=await caches.open(OTA_CACHE);
-  const override=await ota.match(event.request,{ignoreSearch:true});
-  if(override)return override;
+  const meta=await caches.open(OTA_META);
+  const active=await meta.match(new URL('__ota_version__',self.registration.scope).href);
+  if(active){
+   const version=await active.text();
+   const ota=await caches.open('kashaff-ota-stage-'+version.replace(/[^a-zA-Z0-9_-]/g,'_'));
+   const override=await ota.match(event.request,{ignoreSearch:true});
+   if(override)return override;
+  }
   const cache=await caches.open(CACHE);
   const isPage=event.request.mode==='navigate'||url.pathname.endsWith('/index.html')||url.pathname.endsWith('/');
   if(isPage){
