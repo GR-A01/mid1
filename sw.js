@@ -17,11 +17,21 @@ async function checkOta(){
  const previous=await meta.match(versionKey);
  const oldVersion=previous?await previous.text():'';
  if(oldVersion===manifest.version)return {ok:true,updated:false,version:manifest.version};
+ const manifestKey=new URL('__ota_manifest__',self.registration.scope).href;
+ const oldManifestResponse=await meta.match(manifestKey);
+ const oldManifest=oldManifestResponse?await oldManifestResponse.json():null;
+ const oldByPath=new Map((oldManifest?.files||[]).map(file=>[file.path,file.sha256]));
+ const previousCache=oldVersion?await caches.open('kashaff-ota-stage-'+oldVersion.replace(/[^a-zA-Z0-9_-]/g,'_')):null;
  const stageName='kashaff-ota-stage-'+manifest.version.replace(/[^a-zA-Z0-9_-]/g,'_');
  const stage=await caches.open(stageName);
  const staged=[];
  for(const file of manifest.files){
   if(typeof file.path!=='string'||file.path.startsWith('/')||file.path.includes('..')||!/^([\w./-]+)$/.test(file.path))throw new Error('مسار ملف غير آمن.');
+  const key=new URL(file.path,self.registration.scope).href;
+  if(previousCache&&oldByPath.get(file.path)===file.sha256){
+   const unchanged=await previousCache.match(key);
+   if(unchanged){staged.push({path:file.path,response:unchanged.clone()});continue;}
+  }
   const assetUrl=new URL(file.path,OTA_MANIFEST);
   if(assetUrl.origin!==new URL(OTA_MANIFEST).origin)throw new Error('مصدر ملف غير مسموح.');
   const asset=await fetch(assetUrl.href,{cache:'no-store'});
@@ -38,6 +48,7 @@ async function checkOta(){
   if(item.path==='index.html')await stage.put(new URL('./',self.registration.scope).href,item.response.clone());
  }
  // Commit the active version pointer only after every verified file is stored.
+ await meta.put(manifestKey,new Response(JSON.stringify(manifest),{headers:{'Content-Type':'application/json'}}));
  await meta.put(versionKey,new Response(manifest.version));
  return {ok:true,updated:true,version:manifest.version};
 }
