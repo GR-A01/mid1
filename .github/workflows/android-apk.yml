@@ -38,10 +38,10 @@ jobs:
           java-version: '21'
       - name: Install dependencies
         run: npm install
-      - name: Dependency security report
-        run: |
-          npm audit --json > npm-audit.json || true
-          node -e "const a=require('./npm-audit.json'); console.log(JSON.stringify({metadata:a.metadata?.vulnerabilities, vulnerabilities:a.vulnerabilities}, null, 2))"
+      - name: Remediate dependency advisories
+        run: npm audit fix
+      - name: Dependency security gate
+        run: npm audit --audit-level=high
       - name: Prepare web assets
         run: npm run build:web
       - name: Validate web sources and packaged assets
@@ -58,4 +58,16 @@ jobs:
           name: KASHAFF-android-debug
           path: android/app/build/outputs/apk/debug/app-debug.apk
           if-no-files-found: error
+          retention-days: 14
+
+      - name: Upload dependency audit report
+        if: always()
+        run: npm audit --json > npm-audit-final.json || true
+      - name: Preserve dependency audit report
+        if: always()
+        uses: actions/upload-artifact@v4
+        with:
+          name: KASHAFF-dependency-audit
+          path: npm-audit-final.json
+          if-no-files-found: warn
           retention-days: 14
