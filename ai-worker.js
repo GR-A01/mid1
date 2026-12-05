@@ -57,6 +57,14 @@ async function loadModel(mode = 'auto') {
   }
 }
 
+function extractText(output) {
+  if (!Array.isArray(output) || !output[0]) return '';
+  const generated = output[0].generated_text;
+  if (typeof generated === 'string') return generated;
+  if (Array.isArray(generated)) return generated.map(part => part && part.content ? part.content : '').join('\n');
+  return '';
+}
+
 function clean(value, max = 180) {
   return String(value == null ? '' : value).slice(0, max);
 }
@@ -106,16 +114,11 @@ async function explain(payload) {
       return_full_text: false,
       repetition_penalty: 1.08
     });
-    let text = '';
-    if (Array.isArray(output) && output[0]) {
-      const generated = output[0].generated_text;
-      text = typeof generated === 'string' ? generated : Array.isArray(generated) ? generated.map(x => x.content || '').join('\n') : '';
-    }
-    text = String(text || '').trim();
+    const text = extractText(output).trim();
     if (!text) throw new Error('لم ينتج النموذج شرحًا نصيًا.');
     post('result', { text, device: activeDevice });
   } catch (error) {
-    if (activeDevice === 'webgpu') {
+    if (activeDevice === 'webgpu' && requestedMode !== 'gpu') {
       try {
         post('status', { text: 'تعذّر تنفيذ التوليد على GPU؛ نعيد تحميل النموذج على CPU...' });
         generator = null;
@@ -127,13 +130,16 @@ async function explain(payload) {
           return_full_text: false,
           repetition_penalty: 1.08
         });
-        const retryText = Array.isArray(retry) && retry[0] ? retry[0].generated_text : '';
-        if (typeof retryText !== 'string' || !retryText.trim()) throw new Error('لم ينتج CPU شرحًا نصيًا.');
-        post('result', { text: retryText.trim(), device: activeDevice });
+        const retryText = extractText(retry).trim();
+        if (!retryText) throw new Error('لم ينتج CPU شرحًا نصيًا.');
+        post('result', { text: retryText, device: activeDevice });
       } catch (fallbackError) {
         generator = null;
         post('error', { fatal: true, text: 'فشل GPU وCPU معًا: '+(fallbackError && fallbackError.message ? fallbackError.message : String(fallbackError)) });
       }
+    } else if (activeDevice === 'webgpu' && requestedMode === 'gpu') {
+      generator = null;
+      post('error', { fatal: true, text: 'فشل التوليد على GPU في وضع GPU فقط؛ لم يتم الانتقال إلى CPU. جرّب الوضع التلقائي أو CPU. '+(error && error.message ? error.message : String(error)) });
     } else {
       post('error', { text: 'تعذّر توليد الشرح: '+(error && error.message ? error.message : String(error)) });
     }
