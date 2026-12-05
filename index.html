@@ -178,6 +178,17 @@ textarea,select{background:#211f1c!important;color:#f1eee8!important;border-colo
  .focus-review .focus-toggle{inset-inline-end:7px;padding:7px 8px;font-size:11px}
 }
 
+
+.move-filter-panel{margin:10px 0 12px;padding:11px;border:1px solid #45413b;border-radius:9px;background:#211f1c}
+.move-filter-title{font-size:13px;font-weight:800;margin:0 0 8px}
+.move-filter-buttons{display:flex;flex-wrap:wrap;gap:6px}
+.move-filter-btn{border:1px solid #514b42;border-radius:7px;padding:7px 10px;background:#302e2a;color:#eee9df;font:700 12px system-ui;cursor:pointer}
+.move-filter-btn.active{background:#526f37;border-color:#a6d477;color:#fff;box-shadow:inset 0 0 0 1px #a6d477}
+.move-filter-btn[data-filter="خطأ فادح"].active{background:#9f3038;border-color:#ef858a}
+.move-filter-btn[data-filter="خطأ"].active{background:#a95b27;border-color:#efaa70}
+.move-filter-btn[data-filter="غير دقيقة"].active{background:#947626;border-color:#e7cf78}
+.move-filter-btn:disabled{opacity:.35;cursor:not-allowed}
+.move-filter-note{margin:8px 0 0;color:#aaa49a;font-size:11px;line-height:1.5}
 </style>
 </head>
 <body>
@@ -189,6 +200,17 @@ textarea,select{background:#211f1c!important;color:#f1eee8!important;border-colo
   <button id="start" title="العودة للبداية">⏮ البداية</button><button id="prev">◀ السابق</button><button id="next">التالي ▶</button><button id="end">النهاية ⏭</button><button id="flipBoard" title="قلب اتجاه الرقعة">♟ قلب الرقعة</button>
  </div>
  <div class="review-actions"><button id="showHint" class="review-action">🐈 إظهار التلميح</button><button id="showBest" class="review-action">↗ أفضل نقلة</button><button id="retryMove" class="review-action">↶ إعادة</button><button id="nextReview" class="review-action">التالي ✦</button></div>
+ <div class="move-filter-panel" id="moveFilterPanel">
+  <p class="move-filter-title">تصفية النقلات حسب التصنيف</p>
+  <div class="move-filter-buttons" id="moveFilterButtons">
+   <button type="button" class="move-filter-btn" data-filter="أفضل نقلة">★ ممتازة</button>
+   <button type="button" class="move-filter-btn" data-filter="جيدة">✓ جيدة</button>
+   <button type="button" class="move-filter-btn" data-filter="غير دقيقة">?! غير دقيقة</button>
+   <button type="button" class="move-filter-btn" data-filter="خطأ">? خطأ</button>
+   <button type="button" class="move-filter-btn" data-filter="خطأ فادح">‼ خطأ فادح</button>
+  </div>
+  <p class="move-filter-note" id="moveFilterNote">اختر تصنيفًا أو أكثر؛ سيعرض التالي النقلات المطابقة فقط وبترتيب المباراة.</p>
+ </div>
  <div class="move-timeline" id="moveTimeline" aria-label="شريط نقلات المباراة"><span class="timeline-empty">سيظهر تسلسل النقلات هنا بعد تحميل PGN</span></div>
  <p class="status" id="status">الصق مباراة PGN في المربع المجاور لتحميلها، أو حرّك القطع على الرقعة.</p>
  <div class="pgn-box">
@@ -254,8 +276,57 @@ if(typeof Chess==='undefined'){
  document.head.appendChild(retry);
 }else{
  const game=new Chess();let initialPositionFen=game.fen(),history=[],cursor=0,selected=null,boardFlipped=false;
+const activeMoveFilters=new Set();
 const board=document.getElementById('board'),statusEl=document.getElementById('status');
 const glyph={wk:'♔',wq:'♕',wr:'♖',wb:'♗',wn:'♘',wp:'♙',bk:'♚',bq:'♛',br:'♜',bb:'♝',bn:'♞',bp:'♟'};
+
+
+const filterOrder=['أفضل نقلة','جيدة','غير دقيقة','خطأ','خطأ فادح'];
+function updateMoveFilterUI(){
+ const buttons=document.querySelectorAll('.move-filter-btn');
+ buttons.forEach(button=>{
+  const active=activeMoveFilters.has(button.dataset.filter);
+  button.classList.toggle('active',active);
+  button.setAttribute('aria-pressed',String(active));
+  button.disabled=!sfResults.length;
+ });
+ const next=document.getElementById('nextReview');
+ const note=document.getElementById('moveFilterNote');
+ if(activeMoveFilters.size){
+  const names=filterOrder.filter(x=>activeMoveFilters.has(x));
+  const remaining=sfResults.filter((r,i)=>i>=cursor&&activeMoveFilters.has(r.label)).length;
+  note.textContent='المحدد: '+names.join('، ')+'. المتبقي من الموضع الحالي: '+remaining+' نقلة.';
+  next.textContent='التالي ضمن المحدد ⏭';
+  next.disabled=remaining===0;
+ }else{
+  note.textContent='اختر تصنيفًا أو أكثر؛ سيعرض التالي النقلات المطابقة فقط وبترتيب المباراة.';
+  next.textContent='التالي ✦';
+  next.disabled=!sfResults.length||!sfResults.slice(cursor).some(r=>r.loss>40);
+ }
+}
+function findNextFilteredMove(startIndex,wrap=false){
+ if(!activeMoveFilters.size)return -1;
+ for(let i=Math.max(0,startIndex);i<sfResults.length;i++){
+  if(sfResults[i]&&activeMoveFilters.has(sfResults[i].label))return i;
+ }
+ if(wrap){
+  for(let i=0;i<Math.min(Math.max(0,startIndex),sfResults.length);i++){
+   if(sfResults[i]&&activeMoveFilters.has(sfResults[i].label))return i;
+  }
+ }
+ return -1;
+}
+document.getElementById('moveFilterButtons').addEventListener('click',event=>{
+ const button=event.target.closest('[data-filter]');
+ if(!button||!sfResults.length)return;
+ const label=button.dataset.filter;
+ if(activeMoveFilters.has(label))activeMoveFilters.delete(label);else activeMoveFilters.add(label);
+ updateMoveFilterUI();
+ if(activeMoveFilters.size){
+  const first=findNextFilteredMove(0,false);
+  if(first>=0){showBestArrow=false;go(first+1)}
+ }
+});
 
 function renderMoveList(){
  const root=document.getElementById('moves');root.replaceChildren();
@@ -363,7 +434,7 @@ function updateReviewPanel(){
  document.getElementById('showHint').disabled=!history.length;
  document.getElementById('showBest').disabled=!best;
  document.getElementById('retryMove').disabled=cursor===0;
- document.getElementById('nextReview').disabled=!sfResults.length||!sfResults.slice(cursor).some(r=>r.loss>40);
+ updateMoveFilterUI();
 }
 document.getElementById('showHint').textContent='🙈 إخفاء التعليق';document.getElementById('showHint').onclick=()=>{const p=document.getElementById('reviewComment');const willShow=p.hidden;p.hidden=!p.hidden;document.getElementById('showHint').classList.toggle('active',willShow);document.getElementById('showHint').textContent=willShow?'🙈 إخفاء التعليق':'🐈 إظهار التعليق'};
 document.getElementById('showBest').onclick=()=>{
@@ -378,7 +449,12 @@ document.getElementById('showBest').onclick=()=>{
  document.getElementById('showBest').classList.add('active');
 };
 document.getElementById('retryMove').onclick=()=>{if(cursor>0){showBestArrow=false;go(cursor-1);statusEl.textContent='عدت إلى الوضعية السابقة للنقلة لمراجعة اختيارك.'}};
-document.getElementById('nextReview').onclick=()=>{const index=sfResults.findIndex((r,i)=>i>=cursor&&r.loss>40);if(index>=0){showBestArrow=true;go(index+1)}};
+document.getElementById('nextReview').onclick=()=>{
+ let index=-1;
+ if(activeMoveFilters.size)index=findNextFilteredMove(cursor,false);
+ else index=sfResults.findIndex((r,i)=>i>=cursor&&r.loss>40);
+ if(index>=0){showBestArrow=false;go(index+1)}
+};
 function formatMoves(h){let s='';for(let i=0;i<h.length;i++){if(i%2===0)s+=(Math.floor(i/2)+1)+'. ';s+=h[i].san+' ';if(i%2===1)s+='\n'}return s.trim()}
 function tap(sq){
  if(selected){const m=game.move({from:selected,to:sq,promotion:'q'});selected=null;if(m){history=game.history({verbose:true});cursor=history.length;sfResults=[];sfPositionEvals=[];showBestArrow=false;render();statusEl.textContent='تم تنفيذ النقلة '+m.san+'؛ أعد التحليل لتحديث العلامات.';return}}
@@ -421,7 +497,7 @@ function loadPgn(text){
  for(const move of moves){const replayed=nextGame.move({from:move.from,to:move.to,promotion:move.promotion||'q'});if(!replayed){statusEl.textContent='تعذّر إعادة بناء المباراة عند النقلة '+(nextGame.history().length+1)+'.';return false}}
  initialPositionFen=initialFen;game.load(initialFen);
  for(const move of moves)game.move({from:move.from,to:move.to,promotion:move.promotion||'q'});
- history=game.history({verbose:true});cursor=history.length;selected=null;sfResults=[];sfPositionEvals=[];showBestArrow=false;
+ history=game.history({verbose:true});cursor=history.length;selected=null;sfResults=[];sfPositionEvals=[];showBestArrow=false;activeMoveFilters.clear();updateMoveFilterUI();
  document.getElementById('whitePlayer').textContent=headers&&headers.White?headers.White:'الأبيض';
  document.getElementById('blackPlayer').textContent=headers&&headers.Black?headers.Black:'الأسود';
  const meta=[headers&&headers.Event,headers&&headers.Date,headers&&headers.TimeControl?'وقت اللعب: '+headers.TimeControl:null].filter(Boolean).join(' · ');
