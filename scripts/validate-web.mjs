@@ -1,0 +1,30 @@
+import { readFile, access, readdir } from 'node:fs/promises';
+import { constants } from 'node:fs';
+import { spawnSync } from 'node:child_process';
+import vm from 'node:vm';
+
+const rootFiles = ['index.html', 'ai-worker.js', 'sw.js', 'manifest.json'];
+for (const file of rootFiles) await access(new URL('../' + file, import.meta.url), constants.R_OK);
+
+const html = await readFile(new URL('../index.html', import.meta.url), 'utf8');
+const inlineScripts = [...html.matchAll(/<script\\b([^>]*)>([\\s\\S]*?)<\\/script>/gi)]
+  .filter(match => !/\\bsrc\\s*=/.test(match[1]) && match[2].trim());
+if (inlineScripts.length === 0) throw new Error('No inline application script found.');
+for (let i = 0; i < inlineScripts.length; i++) {
+  new vm.Script(inlineScripts[i][2], { filename: 'index.html:inline-script-' + (i + 1) });
+}
+
+const worker = await readFile(new URL('../ai-worker.js', import.meta.url), 'utf8');
+const workerCheck = spawnSync(process.execPath, ['--input-type=module', '--check'], { input: worker, encoding: 'utf8' });
+if (workerCheck.status !== 0) throw new Error(workerCheck.stderr || 'ai-worker.js syntax check failed.');
+
+const sw = await readFile(new URL('../sw.js', import.meta.url), 'utf8');
+new vm.Script(sw, { filename: 'sw.js' });
+JSON.parse(await readFile(new URL('../manifest.json', import.meta.url), 'utf8'));
+JSON.parse(await readFile(new URL('../capacitor.config.json', import.meta.url), 'utf8'));
+
+for (const file of rootFiles) await access(new URL('../www/' + file, import.meta.url), constants.R_OK);
+const pieces = await readdir(new URL('../www/pieces', import.meta.url));
+if (pieces.length === 0) throw new Error('www/pieces is empty.');
+
+console.log('Web validation passed: inline JS, AI worker, service worker, JSON config, and packaged assets.');
