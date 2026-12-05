@@ -252,6 +252,7 @@ textarea,select{background:#211f1c!important;color:#f1eee8!important;border-colo
   <h3 class="section-title">🤖 شرح النقلة محليًا بالذكاء الاصطناعي</h3>
   <p class="ai-settings-note">يعمل نموذج Qwen على جهازك دون إرسال المباراة إلى خادم. يُحمّل عند أول طلب شرح فقط، وقد يحتاج تنزيلًا أوليًا كبيرًا وذاكرة إضافية.</p>
   <div class="ai-model-status" id="aiModelStatus" role="status" aria-live="polite">النموذج لم يُحمّل بعد — لن يستهلك موارد حتى تطلب الشرح.</div>
+  <label for="aiDeviceMode" class="ai-settings-note">طريقة تشغيل نموذج الشرح</label><select id="aiDeviceMode" style="width:100%;margin:5px 0 8px;padding:11px;border-radius:10px;background:#0c1625;color:var(--text);border:1px solid #40536d;font:inherit"><option value="auto" selected>تلقائي — GPU ثم CPU عند التعذّر</option><option value="gpu">GPU فقط — إذا كان مدعومًا</option><option value="cpu">CPU فقط</option></select><p class="note">هذا الاختيار يخص نموذج Qwen للشرح. محرك Stockfish الحالي يعمل على CPU عبر WebAssembly، ولا ندّعي تسريعه بواسطة GPU.</p>
   <label for="aiLevel" class="ai-settings-note">مستوى التفكير والشرح (3 مستويات)</label><select id="aiLevel" style="width:100%;margin:5px 0 8px;padding:11px;border-radius:10px;background:#0c1625;color:var(--text);border:1px solid #40536d;font:inherit"><option value="beginner">1 — تفكير أساسي: شرح سهل وخطوة بخطوة</option><option value="intermediate" selected>2 — تفكير تحليلي: خطط وتهديدات ومقارنة</option><option value="advanced">3 — تفكير عميق: حسابات وبدائل وتكتيكات</option></select>
   <p class="note">اختر النقلة التي تريد فهمها من قائمة النقلات أو أزرار السابق/التالي، ثم اضغط هنا. سيشرح Qwen النقلة المحددة ورد الخصم عليها، ويمكنك تغيير مستوى التفكير في أي وقت.</p>\n  <button class="primary" id="explainMove" type="button">اشرح النقلة المحددة</button>
   <button id="stopAiModel" type="button" disabled>إيقاف النموذج وتحرير الذاكرة</button>
@@ -867,7 +868,7 @@ async function explainCurrentMove(){
  aiExplanation.textContent='يُحضّر شرح النقلة محليًا على جهازك...';
  try{
   createAiWorker();
-  if(!aiReady)aiWorker.postMessage({type:'load'});
+  if(!aiReady)aiWorker.postMessage({type:'load',mode:document.getElementById('aiDeviceMode').value});
   const sendWhenReady=()=>{
    if(!aiWorker)return;if(!aiReady){setTimeout(sendWhenReady,300);return}
    aiWorker.postMessage({type:'explain',payload});
