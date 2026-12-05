@@ -844,6 +844,7 @@ function createAiWorker(){
 }
 async function explainCurrentMove(){
  if(aiRequestBusy)return;
+ if(aiIdleTimer){clearTimeout(aiIdleTimer);aiIdleTimer=null;}
  if(cursor===0||!history.length){aiExplanation.textContent='حمّل مباراة واختر نقلة من شريط النقلات أولًا.';return}
  const row=sfResults[cursor-1];
  if(!row){aiExplanation.textContent='حلّل المباراة بمحرك Stockfish أولًا، حتى يستند الشرح إلى أفضل نقلة وتقييم حقيقيين.';return}
