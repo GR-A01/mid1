@@ -351,7 +351,13 @@ function renderMoveList(){
   wrap.append(row);
  }
  root.append(wrap);
- const active=root.querySelector('.current');if(active)active.scrollIntoView({block:'nearest'});
+ const active=root.querySelector('.current');
+ // Keep the move list's own scroll position in sync; never scroll the page.
+ if(active){
+  const rootRect=root.getBoundingClientRect(),activeRect=active.getBoundingClientRect();
+  if(activeRect.top<rootRect.top)root.scrollTop-=rootRect.top-activeRect.top;
+  else if(activeRect.bottom>rootRect.bottom)root.scrollTop+=activeRect.bottom-rootRect.bottom;
+ }
 }
 
 function render(){
@@ -422,7 +428,13 @@ function updateReviewPanel(){
    const r=sfResults[i];if(r&&r.label==='أفضل نقلة')b.classList.add('best');else if(r&&r.label==='جيدة')b.classList.add('good');else if(r&&r.label==='خطأ فادح')b.classList.add('blunder');else if(r&&r.label==='خطأ')b.classList.add('mistake');else if(r&&r.label==='غير دقيقة')b.classList.add('inaccuracy');
    b.textContent=history[i].san;b.title=r?r.label+' — أفضل نقلة: '+r.best:'انتقل إلى النقلة '+(i+1);b.onclick=()=>go(i+1);timeline.append(b);
   }
-  const active=timeline.querySelector('.current');if(active)active.scrollIntoView({block:'nearest',inline:'nearest'});
+  const active=timeline.querySelector('.current');
+  // Move only the horizontal timeline; scrollIntoView also moves the page on mobile.
+  if(active){
+   const timelineRect=timeline.getBoundingClientRect(),activeRect=active.getBoundingClientRect();
+   if(activeRect.left<timelineRect.left)timeline.scrollLeft+=activeRect.left-timelineRect.left;
+   else if(activeRect.right>timelineRect.right)timeline.scrollLeft+=activeRect.right-timelineRect.right;
+  }
  }
  const arrow=document.getElementById('bestArrow'),line=document.getElementById('bestArrowLine');
  const best=(selectedVariationFen===game.fen()?selectedVariationUci:null)||(cursor>0?sfResults[cursor-1]?.bestUci:null);
