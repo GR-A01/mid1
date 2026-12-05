@@ -11,19 +11,20 @@ const inlineScripts = [...html.matchAll(/<script\b([^>]*)>([\s\S]*?)<\/script>/g
   .filter(match => !/\bsrc\s*=/.test(match[1]) && match[2].trim());
 if (inlineScripts.length === 0) throw new Error('No inline application script found.');
 
-const ids = [...html.matchAll(/\\bid=["']([^"']+)["']/g)].map(match => match[1]);
+const ids = [...html.matchAll(/\bid=["']([^"']+)["']/g)].map(match => match[1]);
 const duplicateIds = ids.filter((id, index) => ids.indexOf(id) !== index);
 if (duplicateIds.length) throw new Error('Duplicate HTML ids: ' + [...new Set(duplicateIds)].join(', '));
 const idSet = new Set(ids);
-const missingLabelTargets = [...html.matchAll(/<label\\b[^>]*\\bfor=["']([^"']+)["']/g)]
+const missingLabelTargets = [...html.matchAll(/<label\b[^>]*\bfor=["']([^"']+)["']/g)]
   .map(match => match[1]).filter(id => !idSet.has(id));
 if (missingLabelTargets.length) throw new Error('Labels reference missing ids: ' + [...new Set(missingLabelTargets)].join(', '));
-const missingScriptTargets = [...html.matchAll(/getElementById\\(["']([^"']+)["']\\)/g)]
+const missingScriptTargets = [...html.matchAll(/getElementById\(["']([^"']+)["']\)/g)]
   .map(match => match[1]).filter(id => !idSet.has(id));
 if (missingScriptTargets.length) throw new Error('JavaScript references missing ids: ' + [...new Set(missingScriptTargets)].join(', '));
 if (!html.includes('id="aiDeviceMode"') || !html.includes('id="explainMove"') || !html.includes('id="stopAiModel"')) {
   throw new Error('AI controls are missing from the page.');
 }
+
 for (let i = 0; i < inlineScripts.length; i++) {
   new vm.Script(inlineScripts[i][2], { filename: 'index.html:inline-script-' + (i + 1) });
 }
@@ -41,4 +42,4 @@ for (const file of rootFiles) await access(new URL('../www/' + file, import.meta
 const pieces = await readdir(new URL('../www/pieces', import.meta.url));
 if (pieces.length === 0) throw new Error('www/pieces is empty.');
 
-console.log('Web validation passed: inline JS, AI worker, service worker, JSON config, and packaged assets.');
+console.log('Web validation passed: inline JS, AI worker, service worker, DOM references, JSON config, and packaged assets.');
