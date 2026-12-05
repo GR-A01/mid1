@@ -36,6 +36,8 @@ jobs:
         run: npm install
       - name: Prepare web assets
         run: npm run build:web
+      - name: Validate web sources and packaged assets
+        run: npm run validate:web
       - name: Generate Android project
         run: npx cap add android
       - name: Sync Android project
