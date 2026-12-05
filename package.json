@@ -5,7 +5,8 @@
   "description": "KASHAFF Android wrapper built with Capacitor",
   "scripts": {
     "build:web": "node scripts/prepare-web.mjs",
-    "android:sync": "npm run build:web && cap sync android"
+    "android:sync": "npm run build:web && cap sync android",
+    "validate:web": "node scripts/validate-web.mjs"
   },
   "dependencies": {
     "@capacitor/android": "^7.4.3",
