@@ -36,7 +36,8 @@ if (workerCheck.status !== 0) throw new Error(workerCheck.stderr || 'ai-worker.j
 const sw = await readFile(new URL('../sw.js', import.meta.url), 'utf8');
 new vm.Script(sw, { filename: 'sw.js' });
 const otaGenerator = await readFile(new URL('./generate-ota-manifest.mjs', import.meta.url), 'utf8');
-new vm.SourceTextModule(otaGenerator, { identifier: 'generate-ota-manifest.mjs' });
+const otaCheck = spawnSync(process.execPath, ['--check'], { input: otaGenerator, encoding: 'utf8' });
+if (otaCheck.status !== 0) throw new Error(otaCheck.stderr || 'OTA manifest generator syntax check failed.');
 JSON.parse(await readFile(new URL('../manifest.json', import.meta.url), 'utf8'));
 JSON.parse(await readFile(new URL('../capacitor.config.json', import.meta.url), 'utf8'));
 
