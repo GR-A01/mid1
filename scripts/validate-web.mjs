@@ -7,8 +7,8 @@ const rootFiles = ['index.html', 'ai-worker.js', 'sw.js', 'manifest.json'];
 for (const file of rootFiles) await access(new URL('../' + file, import.meta.url), constants.R_OK);
 
 const html = await readFile(new URL('../index.html', import.meta.url), 'utf8');
-const inlineScripts = [...html.matchAll(/<script\\b([^>]*)>([\\s\\S]*?)<\\/script>/gi)]
-  .filter(match => !/\\bsrc\\s*=/.test(match[1]) && match[2].trim());
+const inlineScripts = [...html.matchAll(/<script\b([^>]*)>([\s\S]*?)<\/script>/gi)]
+  .filter(match => !/\bsrc\s*=/.test(match[1]) && match[2].trim());
 if (inlineScripts.length === 0) throw new Error('No inline application script found.');
 for (let i = 0; i < inlineScripts.length; i++) {
   new vm.Script(inlineScripts[i][2], { filename: 'index.html:inline-script-' + (i + 1) });
