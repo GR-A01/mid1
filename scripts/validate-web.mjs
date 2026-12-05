@@ -21,7 +21,7 @@ if (missingLabelTargets.length) throw new Error('Labels reference missing ids: '
 const missingScriptTargets = [...html.matchAll(/getElementById\(["']([^"']+)["']\)/g)]
   .map(match => match[1]).filter(id => !idSet.has(id));
 if (missingScriptTargets.length) throw new Error('JavaScript references missing ids: ' + [...new Set(missingScriptTargets)].join(', '));
-if (!html.includes('id="aiDeviceMode"') || !html.includes('id="explainMove"') || !html.includes('id="stopAiModel"')) {
+if (!html.includes('id="aiDeviceMode"') || !html.includes('id="explainMove"') || !html.includes('id="stopAiModel"') || !html.includes('id="kashaffOtaCheck"') || !html.includes('id="kashaffOtaStatus"')) {
   throw new Error('AI controls are missing from the page.');
 }
 
@@ -35,6 +35,8 @@ if (workerCheck.status !== 0) throw new Error(workerCheck.stderr || 'ai-worker.j
 
 const sw = await readFile(new URL('../sw.js', import.meta.url), 'utf8');
 new vm.Script(sw, { filename: 'sw.js' });
+const otaGenerator = await readFile(new URL('./generate-ota-manifest.mjs', import.meta.url), 'utf8');
+new vm.SourceTextModule(otaGenerator, { identifier: 'generate-ota-manifest.mjs' });
 JSON.parse(await readFile(new URL('../manifest.json', import.meta.url), 'utf8'));
 JSON.parse(await readFile(new URL('../capacitor.config.json', import.meta.url), 'utf8'));
 
