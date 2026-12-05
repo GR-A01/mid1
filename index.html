@@ -269,32 +269,7 @@ textarea,select{background:#211f1c!important;color:#f1eee8!important;border-colo
 </aside>
 </main>
 <script src="https://cdnjs.cloudflare.com/ajax/libs/chess.js/0.10.3/chess.min.js">
- // KASHAFF safe OTA: download and verify a complete web bundle, then apply on user request.
- (function(){
-  const button=document.getElementById('kashaffOtaCheck'),status=document.getElementById('kashaffOtaStatus');
-  if(!button||!('serviceWorker' in navigator))return;
-  let updateReady=false;
-  button.addEventListener('click',async()=>{
-   if(updateReady){status.textContent='جارٍ تطبيق التحديث...';location.reload();return}
-   button.disabled=true;status.textContent='جارٍ التحقق وتنزيل الملفات المتغيرة...';
-   try{
-    const reg=await navigator.serviceWorker.ready;
-    let worker=navigator.serviceWorker.controller||reg.active;
-    if(!worker)throw new Error('خدمة التحديث غير جاهزة؛ أعد فتح التطبيق وحاول مجددًا.');
-    const channel=new MessageChannel();
-    const timeout=setTimeout(()=>{channel.port1.close();button.disabled=false;status.textContent='انتهت مهلة التحقق؛ حاول مجددًا.'},120000);
-    channel.port1.onmessage=event=>{
-     clearTimeout(timeout);channel.port1.close();button.disabled=false;
-     const result=event.data||{};
-     if(result.ok&&result.updated){updateReady=true;button.textContent='تطبيق التحديث';status.textContent='التحديث '+(result.version||'الجديد')+' جاهز. اضغط للتطبيق.'}
-     else if(result.ok){status.textContent='أنت تستخدم أحدث إصدار ('+(result.version||'')+').'}
-     else status.textContent='تعذر التحديث: '+(result.error||'خطأ غير معروف');
-    };
-    worker.postMessage({type:'KASHAFF_OTA_CHECK'},[channel.port2]);
-   }catch(error){button.disabled=false;status.textContent=error.message||'تعذر الاتصال بخدمة التحديث.'}
-  });
- })();
- \n</script>
+ </script>
 <script>
 if(typeof Chess==='undefined'){
  const fallback=document.getElementById('board');
@@ -959,5 +934,31 @@ document.getElementById('analyze').addEventListener('click',analyzeGame);
 render();
 if('serviceWorker' in navigator){window.addEventListener('load',()=>navigator.serviceWorker.register('./sw.js').catch(()=>{}))}
 }
+// KASHAFF safe OTA: download and verify a complete web bundle, then apply on user request.
+ (function(){
+  const button=document.getElementById('kashaffOtaCheck'),status=document.getElementById('kashaffOtaStatus');
+  if(!button||!('serviceWorker' in navigator))return;
+  let updateReady=false;
+  button.addEventListener('click',async()=>{
+   if(updateReady){status.textContent='جارٍ تطبيق التحديث...';location.reload();return}
+   button.disabled=true;status.textContent='جارٍ التحقق وتنزيل الملفات المتغيرة...';
+   try{
+    const reg=await navigator.serviceWorker.ready;
+    let worker=navigator.serviceWorker.controller||reg.active;
+    if(!worker)throw new Error('خدمة التحديث غير جاهزة؛ أعد فتح التطبيق وحاول مجددًا.');
+    const channel=new MessageChannel();
+    const timeout=setTimeout(()=>{channel.port1.close();button.disabled=false;status.textContent='انتهت مهلة التحقق؛ حاول مجددًا.'},120000);
+    channel.port1.onmessage=event=>{
+     clearTimeout(timeout);channel.port1.close();button.disabled=false;
+     const result=event.data||{};
+     if(result.ok&&result.updated){updateReady=true;button.textContent='تطبيق التحديث';status.textContent='التحديث '+(result.version||'الجديد')+' جاهز. اضغط للتطبيق.'}
+     else if(result.ok){status.textContent='أنت تستخدم أحدث إصدار ('+(result.version||'')+').'}
+     else status.textContent='تعذر التحديث: '+(result.error||'خطأ غير معروف');
+    };
+    worker.postMessage({type:'KASHAFF_OTA_CHECK'},[channel.port2]);
+   }catch(error){button.disabled=false;status.textContent=error.message||'تعذر الاتصال بخدمة التحديث.'}
+  });
+ })();
+ 
 </script>
 </body></html>
