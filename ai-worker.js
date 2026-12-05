@@ -8,17 +8,19 @@ let generator = null;
 let activeDevice = 'unknown';
 let loading = false;
 let generating = false;
+let requestedMode = 'auto';
 
 function post(type, data = {}) { self.postMessage({ type, ...data }); }
 
-async function loadModel() {
+async function loadModel(mode = 'auto') {
+  requestedMode = ['auto', 'gpu', 'cpu'].includes(mode) ? mode : 'auto';
   if (generator) return;
   if (loading) return;
   loading = true;
   try {
     post('status', { text: 'جارٍ تحميل مكتبة تشغيل النموذج...' });
     try {
-      if (self.navigator && self.navigator.gpu) {
+      if (requestedMode !== 'cpu' && self.navigator && self.navigator.gpu) {
         post('status', { text: 'تم العثور على WebGPU؛ نجرب تسريع GPU...' });
         generator = await pipeline('text-generation', MODEL, {
           device: 'webgpu',
@@ -32,8 +34,10 @@ async function loadModel() {
       }
     } catch (gpuError) {
       generator = null;
+      if (requestedMode === 'gpu') throw new Error('تعذّر تشغيل GPU. جرّب الوضع التلقائي أو CPU. '+(gpuError && gpuError.message ? gpuError.message : ''));
       post('status', { text: 'تعذّر تشغيل GPU على هذا الجهاز؛ ننتقل تلقائيًا إلى CPU...' });
     }
+    if (!generator && requestedMode === 'gpu') throw new Error('هذا المتصفح أو الهاتف لا يوفّر WebGPU صالحًا لهذا النموذج.');
     if (!generator) {
       generator = await pipeline('text-generation', MODEL, {
         dtype: 'q4',
@@ -140,9 +144,9 @@ async function explain(payload) {
 
 self.onmessage = async (event) => {
   const message = event.data || {};
-  if (message.type === 'load') await loadModel();
+  if (message.type === 'load') await loadModel(message.mode || 'auto');
   if (message.type === 'explain') {
-    if (!generator) await loadModel();
+    if (!generator) await loadModel(message.mode || 'auto');
     if (generator) await explain(message.payload || {});
   }
 };
