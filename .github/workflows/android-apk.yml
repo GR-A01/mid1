@@ -5,19 +5,9 @@ concurrency:
   cancel-in-progress: true
 
 on:
+  # APK builds are intentionally manual so source edits never create an app
+  # unless the user explicitly authorizes a build.
   workflow_dispatch:
-  push:
-    paths:
-      - 'index.html'
-      - 'ai-worker.js'
-      - 'sw.js'
-      - 'manifest.json'
-      - 'pieces/**'
-      - 'engines/**'
-      - 'package.json'
-      - 'capacitor.config.json'
-      - 'scripts/**'
-      - '.github/workflows/android-apk.yml'
 
 permissions:
   contents: read
