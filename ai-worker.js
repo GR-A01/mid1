@@ -96,7 +96,36 @@ async function explain(payload) {
       best_line_before_move: clean(payload.pv_san, 160),
       opponent_reply_line_after_played_move: clean(payload.opponent_reply_pv_san, 220)
     };
-    prompt = [
+    const task = ['coach','strategy'].includes(payload.task) ? payload.task : 'explain';
+    const sharedFacts = 'بيانات الوضعية والمحرك: '+JSON.stringify(facts);
+    if (task === 'coach') {
+      prompt = [
+        'أنت مدرب شطرنج عربي تفاعلي. اللاعب حاول حل تمرين في الوضعية المعطاة.',
+        'قيّم النقلة التي أدخلها اللاعب قانونيًا وتكتيكيًا باستخدام نتيجة Stockfish وخطه الرئيسي. لا تعتبر أن النقلة خاطئة لمجرد أنها ليست النقلة الأولى؛ إذا كانت قريبة في التقييم أو ضمن بدائل المحرك فاعترف بأنها مقبولة.',
+        'ابدأ بالحكم: ممتازة/مقبولة/غير دقيقة/خطأ، ثم اشرح السبب بوضوح. لا تكشف أفضل نقلة قبل توضيح تقييم محاولة اللاعب. إذا كانت المحاولة خاطئة، أعط تلميحًا واحدًا ثم اعرض أفضل نقلة وخطًا قصيرًا. اشرح تهديدات الطرفين وما القطع والمربعات المعنية.',
+        'لا تخترع تهديدات أو تكتيكات. إذا لم تدعم بيانات المحرك ادعاءً تكتيكيًا فقل ذلك. اكتب بالعربية الفصحى.',
+        sharedFacts,
+        'محاولة اللاعب: '+clean(payload.candidate_move,20),
+        'خسارة التقييم بعد محاولة اللاعب بالسنتيبيدون: '+Math.max(0,Math.min(100000,Number(payload.candidate_loss_cp)||0)),
+        'أفضل نقلة من المحرك: '+clean(payload.best_move,20),
+        'أفضل خط من الوضعية: '+clean(payload.best_line,240),
+        'مستوى الشرح: '+levelGuide
+      ].join('\\n\\n');
+    } else if (task === 'strategy') {
+      prompt = [
+        'أنت مدرب شطرنج استراتيجي عربي. حلل الوضعية المحددة وقدم خطة عملية لكل طرف.',
+        'نظم الإجابة إلى: 1) تقييم هادئ للوضعية 2) خطة الأبيض 3) خطة الأسود 4) القطع النشطة وغير النشطة 5) المركز وبنية البيادق والمربعات الضعيفة 6) سلامة الملك والتهديدات 7) فكرة تكتيكية محتملة إن أثبتها خط المحرك 8) خطة عملية من خطوتين أو ثلاث.',
+        'اربط كل استنتاج بمعلومة مرئية من FEN أو بخط المحرك. لا تخترع ضعفًا أو تهديدًا ولا تصف أفضلية مؤكدة من دون تقييم. إذا لم تكف البيانات، وضح حدود الاستنتاج. فرّق بين المعلومة المؤكدة والاحتمال.',
+        sharedFacts,
+        'الوضعية الحالية FEN: '+clean(payload.position_fen,140),
+        'الطرف صاحب الدور: '+clean(payload.side_to_move,12),
+        'النقلة التي تم اختيارها إن وجدت: '+clean(payload.played_move,20),
+        'خط Stockfish: '+clean(payload.best_line,260),
+        'مستوى التفصيل: '+levelGuide,
+        'اكتب بالعربية الفصحى، مع أمثلة نقلات قصيرة عند توفرها.'
+      ].join('\\n\\n');
+    } else {
+      prompt = [
       'أنت مدرب شطرنج عربي يشرح ما سيحدث فعليًا على الرقعة، لا محلل أرقام.',
       levelGuide,
       'الأولوية القصوى: اشرح ماذا يستطيع الخصم أن يفعل مباشرة بعد النقلة التي لعبها المستخدم. opponent_reply_line_after_played_move هو خط Stockfish الذي يبدأ من الوضعية بعد نقلة المستخدم، ولذلك أول نقلة فيه للخصم. اذكرها أولًا، ثم تابع النقلات بالتناوب واشرح القطع والمربعات والتهديدات أو الأخذ فقط إذا كانت واضحة من الخط والوضعية.',
@@ -106,10 +135,11 @@ async function explain(payload) {
       'انتبه إلى أن خط opponent_reply_line_after_played_move يبدأ من الوضعية بعد نقلة اللاعب، بينما best_line_before_move يبدأ قبلها. لا تخلط بين الخطين أو بين دور الأبيض والأسود. اكتب SAN كما هو ثم اشرح معناه بالعربية.',
       'بيانات الوضعية والمحرك: '+JSON.stringify(facts),
       'اكتب بالعربية الفصحى الواضحة فقط، وبمستوى التفصيل المحدد أعلاه.'
-    ].join('\n\n');
+      ].join('\\n\\n');
+    }
     post('status', { text: 'النموذج يعمل على '+(activeDevice === 'webgpu' ? 'GPU' : 'CPU')+' ويحلل بيانات Stockfish...' });
     const output = await generator(prompt, {
-      max_new_tokens: level === 'advanced' ? 240 : level === 'intermediate' ? 190 : 135,
+      max_new_tokens: task === 'strategy' ? 300 : task === 'coach' ? 240 : level === 'advanced' ? 240 : level === 'intermediate' ? 190 : 135,
       do_sample: false,
       return_full_text: false,
       repetition_penalty: 1.08
@@ -125,7 +155,7 @@ async function explain(payload) {
         generator = await pipeline('text-generation', MODEL, { dtype: 'q4' });
         activeDevice = 'wasm';
         const retry = await generator(prompt, {
-          max_new_tokens: level === 'advanced' ? 240 : level === 'intermediate' ? 190 : 135,
+          max_new_tokens: task === 'strategy' ? 300 : task === 'coach' ? 240 : level === 'advanced' ? 240 : level === 'intermediate' ? 190 : 135,
           do_sample: false,
           return_full_text: false,
           repetition_penalty: 1.08
