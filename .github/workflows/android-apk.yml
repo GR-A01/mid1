@@ -50,6 +50,11 @@ jobs:
         run: npx cap add android
       - name: Sync Android project
         run: npx cap sync android
+      - name: Restore stable KASHAFF debug signing key
+        run: |
+          mkdir -p "$HOME/.android"
+          base64 --decode scripts/kashaff-debug-keystore.b64 > "$HOME/.android/debug.keystore"
+          chmod 600 "$HOME/.android/debug.keystore"
       - name: Build debug APK
         run: cd android && chmod +x gradlew && ./gradlew assembleDebug
       - name: Upload APK
