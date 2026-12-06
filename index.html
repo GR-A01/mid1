@@ -814,7 +814,7 @@ function engineCard(name,result,fen,kind){
  return '<div class="engine-compare-card"><h4>'+name+'</h4><div class="eval-row"><span>أفضل نقلة: <b>'+safeEngineText(bestSan)+'</b></span><b>'+scoreText(score,turn)+'</b></div><small class="muted">عمق '+depth+'</small>'+lines+'</div>';
 }
 async function compareCurrentEngines(){
- if(analysisBusy)return;
+ if(analysisBusy||aiRequestBusy)return;
  const output=document.getElementById('engineCompareResult'),button=document.getElementById('compareEngines');
  const mode=document.getElementById('engineCompareMode').value,depth=Number(document.getElementById('engineCompareDepth').value),fen=game.fen();
  if(!history.length){output.textContent='حمّل مباراة PGN أولًا.';return}
@@ -896,7 +896,7 @@ async function stopNativeAnalysisService(){
 function stopGameAnalysis(){if(!analysisBusy)return;analysisCancelled=true;if(sfCurrent&&sfWorker)sfWorker.postMessage('stop');const nativePlugin=window.Capacitor?.Plugins?.KashaffBackground;if(nativePlugin?.stop)nativePlugin.stop();engineStatus('جارٍ إيقاف التحليل...')}
 document.getElementById('stopGameAnalysis').addEventListener('click',stopGameAnalysis);
 async function analyzeGame(){
- if(analysisBusy)return;
+ if(analysisBusy||aiRequestBusy)return;
  if(!history.length){engineStatus('حمّل مباراة PGN أولًا حتى يتم تحليلها.');return}
  analysisBusy=true;analysisCancelled=false;const btn=document.getElementById('analyze');const stopBtn=document.getElementById('stopGameAnalysis');btn.disabled=true;stopBtn.disabled=false;document.getElementById('analysisResult').textContent='جارٍ تجهيز المباراة...';setProgress(0,history.length+1);await startNativeAnalysisService();
  try{
@@ -963,7 +963,7 @@ async function analyzeGame(){
 }
 
 async function reanalyzeCurrentMove(){
- if(analysisBusy)return;
+ if(analysisBusy||aiRequestBusy)return;
  if(!history.length||cursor===0){document.getElementById('deepAnalysisResult').textContent='اختر نقلة من شريط النقلات أولًا.';return}
  const index=cursor-1,depth=Number(document.getElementById('customDepth').value);
  if(!Number.isInteger(depth)||depth<12||depth>30){document.getElementById('deepAnalysisResult').textContent='اختر عمقًا بين 12 و30.';return}
@@ -1074,7 +1074,7 @@ function createAiWorker(){
  };
 }
 async function explainCurrentMove(){
- if(aiRequestBusy)return;
+ if(aiRequestBusy||analysisBusy)return;
  if(aiIdleTimer){clearTimeout(aiIdleTimer);aiIdleTimer=null;}
  if(cursor===0||!history.length){aiExplanation.textContent='حمّل مباراة واختر نقلة من شريط النقلات أولًا.';return}
  const row=sfResults[cursor-1];
