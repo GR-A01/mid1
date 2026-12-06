@@ -324,7 +324,7 @@ main{padding-bottom:calc(18px + env(safe-area-inset-bottom,0px))}
     <p class="note" id="coachPrompt">أدخل النقلة التي تراها الأفضل بصيغة SAN مثل Nf3 أو e4، وسأقيّم محاولتك بعد حساب المحرك.</p>
     <label for="coachMoveInput" class="ai-settings-note">نقلتك المقترحة</label>
     <input id="coachMoveInput" type="text" inputmode="text" autocomplete="off" autocapitalize="off" spellcheck="false" placeholder="مثال: Nf3" dir="ltr" style="width:100%;padding:12px;margin:7px 0;border-radius:9px;background:#0c1625;color:var(--text);border:1px solid #40536d;font:inherit;text-align:left">
-    <button class="primary" id="coachSubmit" type="button">قيّم إجابتي</button>
+    <div style="display:flex;gap:8px;flex-wrap:wrap"><button class="primary" id="coachSubmit" type="button">قيّم إجابتي</button><button id="coachHint" type="button">💡 أعطني تلميحًا</button></div>
    </div>
    <button class="primary" id="strategyAnalysis" type="button">♟ حلّل الخطة الاستراتيجية</button>
    <div class="ai-explanation" id="strategyResult" aria-live="polite">سيعرض هنا تحليل المركز والخطط والقطع والمربعات الضعيفة.</div>
@@ -612,6 +612,12 @@ function getEngineSettings(){
  const hashMb=Math.min(memoryCap,hashChoice||autoHash);
  return {threads:Math.max(1,Math.min(4,threads)),hashMb:Math.max(16,hashMb),baseDepth:Number(document.getElementById('engineBaseDepth')?.value||12),refineDepth:Number(document.getElementById('engineRefineDepth')?.value||16)};
 }
+function restoreKashaffSettings(){
+ const ids=['engineBaseDepth','engineRefineDepth','engineThreads','engineHash','engineCompareMode','engineCompareDepth','aiDeviceMode','aiLevel','customDepth'];
+ try{for(const id of ids){const value=localStorage.getItem('kashaff.setting.'+id),el=document.getElementById(id);if(value!==null&&el&&[...el.options].some(option=>option.value===value))el.value=value;}}catch(error){}
+ ids.forEach(id=>document.getElementById(id)?.addEventListener('change',()=>{try{localStorage.setItem('kashaff.setting.'+id,document.getElementById(id).value)}catch(error){}}));
+}
+restoreKashaffSettings();
 function updateEngineSettingsNote(){
  const native=!!window.Capacitor?.Plugins?.KashaffBackground;
  const note=document.getElementById('engineSettingsNote');
@@ -821,16 +827,23 @@ async function compareCurrentEngines(){
  if(!history.length){output.textContent='حمّل مباراة PGN أولًا.';return}
  analysisBusy=true;button.disabled=true;output.textContent='جارٍ تجهيز المحركات للمقارنة...';
  try{
-  const cards=[];
+  const cards=[];let sf=null,bk=null;
   if(mode==='stockfish'||mode==='both'){
    output.textContent='Stockfish يحلل الوضعية...';await bootStockfish();
-   const sf=await uciMultiPvSearch(fen,depth,240000);cards.push(engineCard('Stockfish 19 Lite',sf,fen,'stockfish'));
+   sf=await uciMultiPvSearch(fen,depth,240000);cards.push(engineCard('Stockfish 19 Lite',sf,fen,'stockfish'));
   }
   if(mode==='berserk'||mode==='both'){
    output.textContent='جارٍ تحميل/تشغيل Berserk. قد يستغرق التنزيل الأول نحو 64.5 MB...';
-   const bk=await berserkSearch(fen,depth,3);cards.push(engineCard('Berserk NNUE',bk,fen,'berserk'));
+   bk=await berserkSearch(fen,depth,3);cards.push(engineCard('Berserk NNUE',bk,fen,'berserk'));
   }
-  output.innerHTML=cards.join('')+'<p class="note">التقييمات من محركين مستقلين؛ اختلافها طبيعي بسبب اختلاف الشبكة وطريقة البحث والوقت المتاح.</p>';
+  let consensus='';
+  if(sf&&bk){
+   const turn=fen.split(' ')[1]||'w',sfWhite=sf.score*(turn==='w'?1:-1),bkWhite=bk.scoreCp*(turn==='w'?1:-1);
+   const difference=Math.abs(sfWhite-bkWhite)/100;
+   const sfMove=sanFromUci(fen,sf.bestmove),bkMove=sanFromUci(fen,bk.bestmove),agree=sf.bestmove===bk.bestmove;
+   consensus='<div class="engine-compare-card"><h4>خلاصة المقارنة</h4><div class="eval-row"><span>اتفاق المحركين على أفضل نقلة</span><b>'+(agree?'نعم — '+safeEngineText(sfMove):'لا — Stockfish: '+safeEngineText(sfMove)+' · Berserk: '+safeEngineText(bkMove))+'</b></div><div class="eval-row"><span>الفارق بين التقييمين</span><b>'+difference.toFixed(2)+' نقطة</b></div><p class="note">التقييمان موحّدان إلى منظور الأبيض. الفارق لا يعني وحده أن أحد المحركين مخطئ؛ قارنهما عند العمق نفسه ومع خطوط النقلات.</p></div>';
+  }
+  output.innerHTML=consensus+cards.join('')+'<p class="note">التقييمات من محركين مستقلين. اختلافهما طبيعي بسبب اختلاف الشبكة وطريقة البحث والوقت المتاح؛ استخدم خطوط النقلات لفهم سبب الاختلاف.</p>';
  }catch(error){output.textContent=error.message||'تعذرت مقارنة المحركات.'}
  finally{analysisBusy=false;button.disabled=false;releaseBerserk()}
 }
@@ -1150,6 +1163,21 @@ document.getElementById('coachStart').addEventListener('click',()=>{
  document.getElementById('coachPrompt').textContent='الدور الآن على '+(coachTurn==='w'?'الأبيض':'الأسود')+'. ابحث عن أفضل نقلة في هذه الوضعية وأدخلها بصيغة SAN. لن أظهر الحل قبل إجابتك.';
  document.getElementById('coachResult').textContent='التمرين جاهز. فكّر في التهديدات والقطع غير المحمية قبل الإجابة.';
  document.getElementById('coachMoveInput').focus();
+});
+document.getElementById('coachHint').addEventListener('click',async()=>{
+ const output=document.getElementById('coachResult'),button=document.getElementById('coachHint');
+ if(!coachFen){output.textContent='اضغط «اختبرني» أولًا لبدء تمرين.';return}
+ if(analysisBusy||aiRequestBusy)return;
+ analysisBusy=true;button.disabled=true;output.textContent='Stockfish يجهّز فكرة التلميح...';
+ try{
+  await bootStockfish();
+  const depth=Math.min(16,Math.max(12,getEngineSettings().baseDepth));
+  const best=await uciSearch(coachFen,depth,240000);
+  const payload={fen_before:coachFen,fen_after:coachFen,move_number:Math.ceil(cursor/2),selected_move_number:cursor,side:coachTurn==='w'?'الأبيض':'الأسود',best_move:sanFromUci(coachFen,best.bestmove),best_line:pvToSan(coachFen,best.pv),score_cp:best.score,depth,level:document.getElementById('aiLevel').value};
+  analysisBusy=false;
+  runAiTask('hint',payload,output,button);
+ }catch(error){output.textContent=error.message||'تعذّر إنشاء التلميح.';button.disabled=false}
+ finally{analysisBusy=false}
 });
 document.getElementById('coachSubmit').addEventListener('click',async()=>{
  const output=document.getElementById('coachResult'),button=document.getElementById('coachSubmit');
