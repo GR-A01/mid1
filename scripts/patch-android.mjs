@@ -20,7 +20,7 @@ if (!main.includes('KashaffBackgroundPlugin.class')) {
   main = main.replace('public class MainActivity extends BridgeActivity {', 'public class MainActivity extends BridgeActivity {\n    @Override\n    public void onCreate(Bundle savedInstanceState) {\n        registerPlugin(KashaffBackgroundPlugin.class);\n        super.onCreate(savedInstanceState);\n    }');
   await writeFile(mainPath, main);
 }
-const plugin = String.raw\`package com.kashaff.chess;
+const plugin = String.raw`package com.kashaff.chess;
 
 import android.content.Intent;
 import android.os.Build;
@@ -54,8 +54,8 @@ public class KashaffBackgroundPlugin extends Plugin {
         getContext().startService(intent);
         call.resolve();
     }
-}\`;
-const service = String.raw\`package com.kashaff.chess;
+}`;
+const service = String.raw`package com.kashaff.chess;
 
 import android.app.Notification;
 import android.app.NotificationChannel;
@@ -136,7 +136,7 @@ public class KashaffAnalysisService extends Service {
     }
     @Override public void onDestroy() { releaseCpuLock(); super.onDestroy(); }
     @Override public IBinder onBind(Intent intent) { return null; }
-}\`;
+}`;
 for (const [name, content] of [['KashaffBackgroundPlugin.java', plugin], ['KashaffAnalysisService.java', service]]) {
   await writeFile(javaDir + '/' + name, content);
 }
