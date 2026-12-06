@@ -22,7 +22,7 @@ if (missingLabelTargets.length) throw new Error('Labels reference missing ids: '
 const missingScriptTargets = [...html.matchAll(/getElementById\(["']([^"']+)["']\)/g)]
   .map(match => match[1]).filter(id => !idSet.has(id));
 if (missingScriptTargets.length) throw new Error('JavaScript references missing ids: ' + [...new Set(missingScriptTargets)].join(', '));
-if (!html.includes('id="aiDeviceMode"') || !html.includes('id="explainMove"') || !html.includes('id="stopAiModel"') || !html.includes('id="kashaffOtaCheck"') || !html.includes('id="kashaffOtaStatus"') || !html.includes('id="settingsToggle"') || !html.includes('id="settingsMenu"') || !html.includes('id="engineDeviceMode"') || !html.includes('id="stopGameAnalysis"') || !html.includes('id="engineCompareBox"') || !html.includes('id="engineThreads"') || !html.includes('id="engineHash"') || !html.includes('id="engineBaseDepth"') || !html.includes('id="engineRefineDepth"') || !html.includes('id="coachStart"') || !html.includes('id="coachHint"') || !html.includes('id="strategyAnalysis"') || !html.includes('id="strategyResult"')) {
+if (!html.includes('id="aiDeviceMode"') || !html.includes('id="explainMove"') || !html.includes('id="stopAiModel"') || !html.includes('id="kashaffOtaCheck"') || !html.includes('id="kashaffOtaStatus"') || !html.includes('id="settingsToggle"') || !html.includes('id="settingsMenu"') || !html.includes('id="engineDeviceMode"') || !html.includes('id="stopGameAnalysis"') || !html.includes('id="engineCompareBox"') || !html.includes('id="engineThreads"') || !html.includes('id="engineHash"') || !html.includes('id="engineBaseDepth"') || !html.includes('id="engineRefineDepth"') || !html.includes('id="coachStart"') || !html.includes('id="coachHint"') || !html.includes('id="coachReveal"') || !html.includes('id="coachSubmit"') || !html.includes('id="strategyAnalysis"') || !html.includes('id="strategyResult"')) {
   throw new Error('Required AI, engine-device, background-analysis, or settings controls are missing from the page.');
 }
 
@@ -41,6 +41,9 @@ for (let i = 0; i < inlineScripts.length; i++) {
 const worker = await readFile(new URL('../ai-worker.js', import.meta.url), 'utf8');
 for (const token of ["task === 'strategy'", 'السيطرة على المركز وبنية البيادق', 'نشاط القطع', 'سلامة الملك والضغط', 'فرص التضحية أو التكتيك']) {
   if (!worker.includes(token)) throw new Error('Strategic AI coaching requirement is missing: ' + token);
+}
+for (const token of ['attempt_count', 'لا تكشف النقلة الأفضل', 'لا تكتب SAN أو UCI للنقلة المطلوبة']) {
+  if (!worker.includes(token)) throw new Error('Interactive coach answer-hiding requirement is missing: ' + token);
 }
 const workerCheck = spawnSync(process.execPath, ['--input-type=module', '--check'], { input: worker, encoding: 'utf8' });
 if (workerCheck.status !== 0) throw new Error(workerCheck.stderr || 'ai-worker.js syntax check failed.');
