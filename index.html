@@ -765,6 +765,7 @@ async function analyzeGame(){
    for(const position of positions){
     if(analysisCancelled)throw new Error('أوقف المستخدم التحليل.');
     evals[position]=await uciSearch(fens[position],depth);
+    if(analysisCancelled)throw new Error('أوقف المستخدم التحليل.');
     completed++;
     setProgress(totalBefore+completed,totalBefore+positions.size);
     engineStatus('المرحلة '+stage+'/2: تحليل '+completed+' من '+positions.size+' وضعية — عمق '+depth);
@@ -774,6 +775,7 @@ async function analyzeGame(){
   for(let i=0;i<fens.length;i++){
    if(analysisCancelled)throw new Error('أوقف المستخدم التحليل.');
    evals.push(await uciSearch(fens[i],12));
+   if(analysisCancelled)throw new Error('أوقف المستخدم التحليل.');
    setProgress(i+1,fens.length);
    engineStatus('المرحلة 1/2: تحليل سريع '+(i+1)+' من '+fens.length+' — عمق 12');updateNativeAnalysisService('تحليل '+(i+1)+' من '+fens.length,Math.round((i+1)/fens.length*100));
   }
