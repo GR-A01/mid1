@@ -22,7 +22,7 @@ if (missingLabelTargets.length) throw new Error('Labels reference missing ids: '
 const missingScriptTargets = [...html.matchAll(/getElementById\(["']([^"']+)["']\)/g)]
   .map(match => match[1]).filter(id => !idSet.has(id));
 if (missingScriptTargets.length) throw new Error('JavaScript references missing ids: ' + [...new Set(missingScriptTargets)].join(', '));
-if (!html.includes('id="aiDeviceMode"') || !html.includes('id="explainMove"') || !html.includes('id="stopAiModel"') || !html.includes('id="kashaffOtaCheck"') || !html.includes('id="kashaffOtaStatus"') || !html.includes('id="settingsToggle"') || !html.includes('id="settingsMenu"') || !html.includes('id="engineDeviceMode"') || !html.includes('id="stopGameAnalysis"') || !html.includes('id="engineCompareBox"') || !html.includes('id="engineThreads"') || !html.includes('id="coachStart"') || !html.includes('id="strategyAnalysis"')) {
+if (!html.includes('id="aiDeviceMode"') || !html.includes('id="explainMove"') || !html.includes('id="stopAiModel"') || !html.includes('id="kashaffOtaCheck"') || !html.includes('id="kashaffOtaStatus"') || !html.includes('id="settingsToggle"') || !html.includes('id="settingsMenu"') || !html.includes('id="engineDeviceMode"') || !html.includes('id="stopGameAnalysis"') || !html.includes('id="engineCompareBox"') || !html.includes('id="engineThreads"') || !html.includes('id="coachStart"') || !html.includes('id="coachHint"') || !html.includes('id="strategyAnalysis"')) {
   throw new Error('Required AI, engine-device, background-analysis, or settings controls are missing from the page.');
 }
 
