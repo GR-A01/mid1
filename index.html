@@ -746,10 +746,7 @@ async function updateNativeAnalysisService(text,progress){
  }catch(error){}
 }
 async function stopNativeAnalysisService(){
- try{
-  const plugin=window.Capacitor?.Plugins?.KashaffBackground;
-  if(plugin?.stop)await plugin.stop();
- }catch(error){}
+ // The native service stops itself after saving the completed results.
 }
 function stopGameAnalysis(){if(!analysisBusy)return;analysisCancelled=true;if(sfCurrent&&sfWorker)sfWorker.postMessage('stop');const nativePlugin=window.Capacitor?.Plugins?.KashaffBackground;if(nativePlugin?.stop)nativePlugin.stop();engineStatus('جارٍ إيقاف التحليل...')}
 document.getElementById('stopGameAnalysis').addEventListener('click',stopGameAnalysis);
