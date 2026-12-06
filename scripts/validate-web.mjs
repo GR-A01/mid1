@@ -4,6 +4,7 @@ import { spawnSync } from 'node:child_process';
 import vm from 'node:vm';
 
 const rootFiles = ['index.html', 'ai-worker.js', 'sw.js', 'manifest.json'];
+const engineFiles = ['engines/berserk/berserk.js','engines/berserk/worker.js','engines/berserk/LICENSE'];
 for (const file of rootFiles) await access(new URL('../' + file, import.meta.url), constants.R_OK);
 
 const html = await readFile(new URL('../index.html', import.meta.url), 'utf8');
@@ -21,7 +22,7 @@ if (missingLabelTargets.length) throw new Error('Labels reference missing ids: '
 const missingScriptTargets = [...html.matchAll(/getElementById\(["']([^"']+)["']\)/g)]
   .map(match => match[1]).filter(id => !idSet.has(id));
 if (missingScriptTargets.length) throw new Error('JavaScript references missing ids: ' + [...new Set(missingScriptTargets)].join(', '));
-if (!html.includes('id="aiDeviceMode"') || !html.includes('id="explainMove"') || !html.includes('id="stopAiModel"') || !html.includes('id="kashaffOtaCheck"') || !html.includes('id="kashaffOtaStatus"') || !html.includes('id="settingsToggle"') || !html.includes('id="settingsMenu"') || !html.includes('id="engineDeviceMode"') || !html.includes('id="stopGameAnalysis"')) {
+if (!html.includes('id="aiDeviceMode"') || !html.includes('id="explainMove"') || !html.includes('id="stopAiModel"') || !html.includes('id="kashaffOtaCheck"') || !html.includes('id="kashaffOtaStatus"') || !html.includes('id="settingsToggle"') || !html.includes('id="settingsMenu"') || !html.includes('id="engineDeviceMode"') || !html.includes('id="stopGameAnalysis"') || !html.includes('id="engineCompareBox"') || !html.includes('id="engineThreads"') || !html.includes('id="coachStart"') || !html.includes('id="strategyAnalysis"')) {
   throw new Error('Required AI, engine-device, background-analysis, or settings controls are missing from the page.');
 }
 
@@ -33,6 +34,14 @@ const worker = await readFile(new URL('../ai-worker.js', import.meta.url), 'utf8
 const workerCheck = spawnSync(process.execPath, ['--input-type=module', '--check'], { input: worker, encoding: 'utf8' });
 if (workerCheck.status !== 0) throw new Error(workerCheck.stderr || 'ai-worker.js syntax check failed.');
 
+
+for (const file of engineFiles) await access(new URL('../' + file, import.meta.url), constants.R_OK);
+const berserkWorker = await readFile(new URL('../engines/berserk/worker.js', import.meta.url), 'utf8');
+const berserkCheck = spawnSync(process.execPath, ['--input-type=module', '--check'], { input: berserkWorker, encoding: 'utf8' });
+if (berserkCheck.status !== 0) throw new Error(berserkCheck.stderr || 'Berserk worker syntax check failed.');
+const berserkLoader = await readFile(new URL('../engines/berserk/berserk.js', import.meta.url), 'utf8');
+const berserkLoaderCheck = spawnSync(process.execPath, ['--input-type=module', '--check'], { input: berserkLoader, encoding: 'utf8' });
+if (berserkLoaderCheck.status !== 0) throw new Error(berserkLoaderCheck.stderr || 'Berserk loader syntax check failed.');
 const sw = await readFile(new URL('../sw.js', import.meta.url), 'utf8');
 new vm.Script(sw, { filename: 'sw.js' });
 const otaGenerator = await readFile(new URL('./generate-ota-manifest.mjs', import.meta.url), 'utf8');
@@ -42,6 +51,7 @@ JSON.parse(await readFile(new URL('../manifest.json', import.meta.url), 'utf8'))
 JSON.parse(await readFile(new URL('../capacitor.config.json', import.meta.url), 'utf8'));
 
 for (const file of rootFiles) await access(new URL('../www/' + file, import.meta.url), constants.R_OK);
+await access(new URL('../www/engines/berserk/worker.js', import.meta.url), constants.R_OK);
 const pieces = await readdir(new URL('../www/pieces', import.meta.url));
 if (pieces.length === 0) throw new Error('www/pieces is empty.');
 
