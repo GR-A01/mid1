@@ -46,6 +46,8 @@ jobs:
         run: npm run build:web
       - name: Validate web sources and packaged assets
         run: npm run validate:web
+      - name: Check Android patch script syntax
+        run: node --check scripts/patch-android.mjs
       - name: Generate Android project
         run: npx cap add android
       - name: Add KASHAFF foreground analysis service
