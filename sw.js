@@ -1,4 +1,4 @@
-const CACHE='kashaff-v30';
+const CACHE='kashaff-v31';
 const OTA_META='kashaff-ota-meta';
 const OTA_MANIFEST='https://gr-a01.github.io/mid1/ota-manifest.json';
 self.addEventListener('install',event=>event.waitUntil(self.skipWaiting()));
