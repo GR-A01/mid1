@@ -838,12 +838,23 @@ async function compareCurrentEngines(){
   }
   let consensus='';
   if(sf&&bk){
-   const turn=fen.split(' ')[1]||'w',sfWhite=sf.score*(turn==='w'?1:-1),bkWhite=bk.scoreCp*(turn==='w'?1:-1);
+   const turn=fen.split(' ')[1]||'w';
+   const sfWhite=sf.score*(turn==='w'?1:-1),bkWhite=bk.scoreCp*(turn==='w'?1:-1);
    const difference=Math.abs(sfWhite-bkWhite)/100;
-   const sfMove=sanFromUci(fen,sf.bestmove),bkMove=sanFromUci(fen,bk.bestmove),agree=sf.bestmove===bk.bestmove;
-   consensus='<div class="engine-compare-card"><h4>خلاصة المقارنة</h4><div class="eval-row"><span>اتفاق المحركين على أفضل نقلة</span><b>'+(agree?'نعم — '+safeEngineText(sfMove):'لا — Stockfish: '+safeEngineText(sfMove)+' · Berserk: '+safeEngineText(bkMove))+'</b></div><div class="eval-row"><span>الفارق بين التقييمين</span><b>'+difference.toFixed(2)+' نقطة</b></div><p class="note">التقييمان موحّدان إلى منظور الأبيض. الفارق لا يعني وحده أن أحد المحركين مخطئ؛ قارنهما عند العمق نفسه ومع خطوط النقلات.</p></div>';
+   const sfMove=sanFromUci(fen,sf.bestmove),bkMove=sanFromUci(fen,bk.bestmove);
+   const sfLines=(sf.variationList||[]).slice(0,3).map(v=>(v.pv||'').trim().split(/\\s+/)[0]).filter(Boolean);
+   const bkLines=(bk.candidates||[]).slice(0,3).map(v=>v.uci).filter(Boolean);
+   const common=sfLines.filter(move=>bkLines.includes(move));
+   const agree=sf.bestmove===bk.bestmove;
+   const overlap=common.length?common.map(move=>safeEngineText(sanFromUci(fen,move))).join('، '):'لا توجد نقلة مشتركة ضمن أفضل 3 نقلات';
+   consensus='<div class="engine-compare-card"><h4>خلاصة المقارنة بين المحركين</h4>'+
+    '<div class="eval-row"><span>اتفاق أفضل نقلة</span><b>'+(agree?'متفقان — '+safeEngineText(sfMove):'مختلفان — Stockfish: '+safeEngineText(sfMove)+' · Berserk: '+safeEngineText(bkMove))+'</b></div>'+
+    '<div class="eval-row"><span>النقلات المشتركة ضمن أفضل 3</span><b>'+overlap+'</b></div>'+
+    '<div class="eval-row"><span>الفارق بين التقييمين</span><b>'+difference.toFixed(2)+' نقطة</b></div>'+
+    '<div class="eval-row"><span>عمق البحث الفعلي</span><b>Stockfish '+(Number(sf.depth)||0)+' · Berserk '+(Number(bk.depth)||0)+'</b></div>'+
+    '<p class="note">تم توحيد التقييمين إلى منظور الأبيض. اتفاق المحركين على نقلة أو أكثر يزيد الثقة بها، أما اختلافهما فيستحق مراجعة الخطوط التكتيكية؛ ولا يعني اختلاف التقييم وحده أن أحدهما مخطئ.</p></div>';
   }
-  output.innerHTML=consensus+cards.join('')+'<p class="note">التقييمات من محركين مستقلين. اختلافهما طبيعي بسبب اختلاف الشبكة وطريقة البحث والوقت المتاح؛ استخدم خطوط النقلات لفهم سبب الاختلاف.</p>';
+  output.innerHTML=consensus+cards.join('')+'<p class="note">تُشغّل المحركات بالتتابع لتقليل ضغط الذاكرة على الهاتف. Berserk محرك مستقل عن Stockfish، وقد يحتاج تنزيل ملف WASM عند أول استخدام. قارن النتائج عند العمق نفسه قدر الإمكان.</p>';
  }catch(error){output.textContent=error.message||'تعذرت مقارنة المحركات.'}
  finally{analysisBusy=false;button.disabled=false;releaseBerserk()}
 }
