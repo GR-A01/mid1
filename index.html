@@ -1167,7 +1167,7 @@ document.getElementById('coachSubmit').addEventListener('click',async()=>{
   const whiteBest=bestEval.score*(coachTurn==='w'?1:-1);
   const whiteCandidate=candidateEval.score*(attempt.turn()==='w'?1:-1);
   const loss=Math.max(0,Math.round(coachTurn==='w'?whiteBest-whiteCandidate:whiteCandidate-whiteBest));
-  const payload={fen_before:coachFen,fen_after:attempt.fen(),side:coachTurn==='w'?'الأبيض':'الأسود',played_move:move.san,candidate_move:move.san,candidate_loss_cp:loss,best_move:sanFromUci(coachFen,bestEval.bestmove),best_line:pvToSan(coachFen,bestEval.pv),level:document.getElementById('aiLevel').value};
+  const payload={fen_before:coachFen,fen_after:attempt.fen(),side:coachTurn==='w'?'الأبيض':'الأسود',played_move:move.san,candidate_move:move.san,candidate_loss_cp:loss,best_move:sanFromUci(coachFen,bestEval.bestmove),best_line:pvToSan(coachFen,bestEval.pv),score_cp:bestEval.score,depth,level:document.getElementById('aiLevel').value};
   analysisBusy=false;
   runAiTask('coach',payload,output,button);
  }catch(error){output.textContent=error.message||'تعذّر تقييم المحاولة.'}
@@ -1183,7 +1183,7 @@ document.getElementById('strategyAnalysis').addEventListener('click',async()=>{
   const fen=game.fen(),depth=Math.min(16,Math.max(12,getEngineSettings().baseDepth));
   const result=await uciSearch(fen,depth,240000);
   const row=cursor>0?sfResults[cursor-1]:null;
-  const payload={position_fen:fen,fen_before:fen,fen_after:fen,side_to_move:game.turn()==='w'?'الأبيض':'الأسود',side:game.turn()==='w'?'الأبيض':'الأسود',played_move:row?.played||'',best_move:sanFromUci(fen,result.bestmove),best_line:pvToSan(fen,result.pv),pv_san:pvToSan(fen,result.pv),depth,level:document.getElementById('aiLevel').value};
+  const payload={position_fen:fen,fen_before:fen,fen_after:fen,side_to_move:game.turn()==='w'?'الأبيض':'الأسود',side:game.turn()==='w'?'الأبيض':'الأسود',played_move:row?.played||'',best_move:sanFromUci(fen,result.bestmove),best_line:pvToSan(fen,result.pv),pv_san:pvToSan(fen,result.pv),score_cp:result.score,depth,level:document.getElementById('aiLevel').value};
   analysisBusy=false;
   runAiTask('strategy',payload,output,button);
  }catch(error){output.textContent=error.message||'تعذّر تحليل الخطة الاستراتيجية.'}
