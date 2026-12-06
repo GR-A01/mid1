@@ -202,6 +202,20 @@ textarea,select{background:#211f1c!important;color:#f1eee8!important;border-colo
 #kashaffOtaPanel button{width:100%;min-height:38px;border-color:#81b64c}
 #kashaffOtaStatus{display:block;margin-top:7px;line-height:1.6;color:#d8e8c9;overflow-wrap:anywhere}
 @media(max-width:420px){#settingsToggle{width:39px;height:39px;min-height:39px}.brand h1{font-size:18px}}
+
+/* Android edge-to-edge safe areas: keep the header and bottom controls clear of system bars. */
+html{min-height:100%;background:#302e2b}
+body{min-height:100dvh;padding-bottom:calc(env(safe-area-inset-bottom,0px) + 18px);overscroll-behavior-y:contain}
+header{padding-top:calc(10px + env(safe-area-inset-top,0px));padding-left:calc(clamp(14px,3vw,36px) + env(safe-area-inset-left,0px));padding-right:calc(clamp(14px,3vw,36px) + env(safe-area-inset-right,0px))}
+main{padding-bottom:calc(18px + env(safe-area-inset-bottom,0px))}
+@media(max-width:900px){
+ header{padding-top:calc(10px + env(safe-area-inset-top,0px));padding-left:calc(12px + env(safe-area-inset-left,0px));padding-right:calc(12px + env(safe-area-inset-right,0px))}
+ main{padding-bottom:calc(20px + env(safe-area-inset-bottom,0px))}
+}
+@media(max-width:420px){
+ .brand{min-width:0}.brand h1{font-size:clamp(16px,4.8vw,19px)}.brand p{font-size:clamp(10px,3vw,11px)}
+ #settingsMenu{max-width:calc(100vw - 20px)}
+}
  </style>
 </head>
 <body>
