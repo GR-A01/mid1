@@ -94,6 +94,7 @@ async function explain(payload) {
       stockfish_loss_cp: Math.max(0, Math.min(100000, Number(payload.loss_cp) || 0)),
       stockfish_classification: clean(payload.label, 24),
       stockfish_depth: Math.max(1, Math.min(30, Number(payload.depth) || 12)),
+      stockfish_score_cp: Math.max(-100000, Math.min(100000, Number(payload.score_cp) || 0)),
       best_line_before_move: clean(payload.pv_san, 160),
       opponent_reply_line_after_played_move: clean(payload.opponent_reply_pv_san, 220)
     };
