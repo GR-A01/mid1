@@ -60,7 +60,6 @@ const service = String.raw`package com.kashaff.chess;
 import android.app.Notification;
 import android.app.NotificationChannel;
 import android.app.NotificationManager;
-import android.app.PendingIntent;
 import android.app.Service;
 import android.content.Intent;
 import android.content.pm.ServiceInfo;
@@ -89,11 +88,8 @@ public class KashaffAnalysisService extends Service {
         }
     }
     private Notification buildNotification() {
-        Intent stopIntent = new Intent(this, KashaffAnalysisService.class);
-        stopIntent.setAction(ACTION_STOP);
-        PendingIntent stopPending = PendingIntent.getService(this, 7105, stopIntent, PendingIntent.FLAG_UPDATE_CURRENT | (Build.VERSION.SDK_INT >= 23 ? PendingIntent.FLAG_IMMUTABLE : 0));
         Notification.Builder builder = Build.VERSION.SDK_INT >= Build.VERSION_CODES.O ? new Notification.Builder(this, CHANNEL) : new Notification.Builder(this);
-        builder.setSmallIcon(android.R.drawable.ic_media_play).setContentTitle(title).setContentText(text).setOngoing(true).setOnlyAlertOnce(true).setCategory(Notification.CATEGORY_PROGRESS).setProgress(100, progress, false).addAction(android.R.drawable.ic_media_pause, "إيقاف التحليل", stopPending);
+        builder.setSmallIcon(android.R.drawable.ic_media_play).setContentTitle(title).setContentText(text).setOngoing(true).setOnlyAlertOnce(true).setCategory(Notification.CATEGORY_PROGRESS).setProgress(100, progress, false);
         return builder.build();
     }
     private void acquireCpuLock() {
@@ -122,7 +118,7 @@ public class KashaffAnalysisService extends Service {
         }
         if (ACTION_START.equals(action) || action == null) {
             acquireCpuLock();
-            if (Build.VERSION.SDK_INT >= 29) startForeground(NOTIFICATION_ID, buildNotification(), ServiceInfo.FOREGROUND_SERVICE_TYPE_SPECIAL_USE);
+            if (Build.VERSION.SDK_INT >= 34) startForeground(NOTIFICATION_ID, buildNotification(), ServiceInfo.FOREGROUND_SERVICE_TYPE_SPECIAL_USE);
             else startForeground(NOTIFICATION_ID, buildNotification());
         } else {
             NotificationManager manager = getSystemService(NotificationManager.class);
