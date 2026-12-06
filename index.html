@@ -751,7 +751,7 @@ async function stopNativeAnalysisService(){
   if(plugin?.stop)await plugin.stop();
  }catch(error){}
 }
-function stopGameAnalysis(){if(!analysisBusy)return;analysisCancelled=true;if(sfCurrent&&sfWorker)sfWorker.postMessage('stop');engineStatus('جارٍ إيقاف التحليل بعد إنهاء حساب الوضعية الحالية...')}
+function stopGameAnalysis(){if(!analysisBusy)return;analysisCancelled=true;if(sfCurrent&&sfWorker)sfWorker.postMessage('stop');const nativePlugin=window.Capacitor?.Plugins?.KashaffBackground;if(nativePlugin?.stop)nativePlugin.stop();engineStatus('جارٍ إيقاف التحليل...')}
 document.getElementById('stopGameAnalysis').addEventListener('click',stopGameAnalysis);
 async function analyzeGame(){
  if(analysisBusy)return;
