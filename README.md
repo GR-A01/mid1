@@ -27,3 +27,20 @@
 - Qwen now supports three tasks: move explanation, an interactive move-answer coach, and strategic position planning. The coach validates the submitted SAN move and compares it with Stockfish before asking Qwen to explain the result.
 - Browser Stockfish remains single-threaded; thread and hash controls are enabled only in the Android native engine. Depth controls work in both modes.
 - Berserk is distributed under the Unlicense; its upstream source and license are retained in the engines/berserk directory.
+
+
+## مقارنة المحركات والتحكم المتقدم
+
+- يمكن مقارنة Stockfish 19 Lite مع Berserk NNUE في الوضعية الحالية، أو تشغيل كل محرك منفردًا.
+- تعرض المقارنة أفضل ثلاثة خطوط لكل محرك، وتوحّد التقييم إلى منظور الأبيض، وتوضح اتفاق المحركين أو اختلافهما والفارق العددي بين التقييمين.
+- إعدادات العمق الأساسي وعمق تدقيق الأخطاء قابلة للتغيير. في تطبيق Android الأصلي يمكن ضبط عدد أنوية Stockfish وذاكرة Hash؛ تُقيّد الذاكرة تلقائيًا وفق الذاكرة المتاحة.
+- نسخة المتصفح الحالية أحادية الخيط؛ لا نعرض إعدادات أنوية أو ذاكرة لا يمكن تطبيقها عليها.
+- تحفظ إعدادات المحرك والشرح محليًا في المتصفح/التطبيق.
+
+## مدرب Qwen التفاعلي
+
+- شرح النقلة وفق ثلاثة مستويات: أساسي، تحليلي، وعميق، مع الاستناد إلى خطوط Stockfish.
+- تمرين تفاعلي: أدخل نقلة SAN، ويقارن Stockfish تقييمها بأفضل خط، ثم يشرح Qwen جودة المحاولة.
+- زر تلميح يطلب من Qwen توجيه اللاعب دون كشف النقلة الأفضل مباشرة.
+- تحليل استراتيجي للوضعية يشمل خطط الطرفين، نشاط القطع، بنية البيادق، المربعات الضعيفة، سلامة الملك والتهديدات.
+- النموذج محلي عبر Transformers.js، مع أوضاع GPU/CPU/تلقائي. الأداء يعتمد على دعم WebGPU وذاكرة الجهاز.
