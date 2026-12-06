@@ -110,7 +110,7 @@ async function explain(payload) {
         'أفضل نقلة من المحرك: '+clean(payload.best_move,20),
         'أفضل خط من الوضعية: '+clean(payload.best_line,240),
         'مستوى الشرح: '+levelGuide
-      ].join('\\n\\n');
+      ].join('\n\n');
     } else if (task === 'strategy') {
       prompt = [
         'أنت مدرب شطرنج استراتيجي عربي. حلل الوضعية المحددة وقدم خطة عملية لكل طرف.',
@@ -123,7 +123,7 @@ async function explain(payload) {
         'خط Stockfish: '+clean(payload.best_line,260),
         'مستوى التفصيل: '+levelGuide,
         'اكتب بالعربية الفصحى، مع أمثلة نقلات قصيرة عند توفرها.'
-      ].join('\\n\\n');
+      ].join('\n\n');
     } else {
       prompt = [
       'أنت مدرب شطرنج عربي يشرح ما سيحدث فعليًا على الرقعة، لا محلل أرقام.',
@@ -135,7 +135,7 @@ async function explain(payload) {
       'انتبه إلى أن خط opponent_reply_line_after_played_move يبدأ من الوضعية بعد نقلة اللاعب، بينما best_line_before_move يبدأ قبلها. لا تخلط بين الخطين أو بين دور الأبيض والأسود. اكتب SAN كما هو ثم اشرح معناه بالعربية.',
       'بيانات الوضعية والمحرك: '+JSON.stringify(facts),
       'اكتب بالعربية الفصحى الواضحة فقط، وبمستوى التفصيل المحدد أعلاه.'
-      ].join('\\n\\n');
+      ].join('\n\n');
     }
     post('status', { text: 'النموذج يعمل على '+(activeDevice === 'webgpu' ? 'GPU' : 'CPU')+' ويحلل بيانات Stockfish...' });
     const output = await generator(prompt, {
