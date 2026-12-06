@@ -900,7 +900,7 @@ async function analyzeGame(){
  if(!history.length){engineStatus('حمّل مباراة PGN أولًا حتى يتم تحليلها.');return}
  analysisBusy=true;analysisCancelled=false;const btn=document.getElementById('analyze');const stopBtn=document.getElementById('stopGameAnalysis');btn.disabled=true;stopBtn.disabled=false;document.getElementById('analysisResult').textContent='جارٍ تجهيز المباراة...';setProgress(0,history.length+1);await startNativeAnalysisService();
  try{
-  const engineCfg=getEngineSettings();engineStatus('جارٍ تحميل Stockfish 19 Lite...');await bootStockfish();
+  const engineCfg=getEngineSettings();const nativeEngine=!!window.Capacitor?.Plugins?.KashaffBackground?.startAnalysis;engineStatus(nativeEngine?'جارٍ تجهيز Stockfish الأصلي على Android...':'جارٍ تحميل Stockfish 19 Lite...');if(!nativeEngine)await bootStockfish();
   const replay=new Chess(initialPositionFen),fens=[replay.fen()];
   for(const m of history){const ok=replay.move({from:m.from,to:m.to,promotion:m.promotion||'q'});if(!ok)throw new Error('تعذّر إعادة بناء المباراة');fens.push(replay.fen())}
   const evals=[];
