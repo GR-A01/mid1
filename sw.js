@@ -1,6 +1,6 @@
 const CACHE='kashaff-v30';
 const OTA_META='kashaff-ota-meta';
-const OTA_MANIFEST='https://gr-a01.github.io/mid1/ota-manifest.json';
+const OTA_MANIFEST=new URL('ota-manifest.json',self.registration.scope).href;
 self.addEventListener('install',event=>event.waitUntil(self.skipWaiting()));
 self.addEventListener('activate',event=>event.waitUntil((async()=>{
  const keys=await caches.keys();
@@ -9,7 +9,7 @@ self.addEventListener('activate',event=>event.waitUntil((async()=>{
 })()));
 async function checkOta(){
  const response=await fetch(OTA_MANIFEST,{cache:'no-store'});
- if(!response.ok)throw new Error('تعذر الوصول إلى خادم التحديثات ('+response.status+').');
+ if(!response.ok)throw new Error('تعذر الوصول إلى ملف التحديثات ('+response.status+') عبر '+OTA_MANIFEST);
  const manifest=await response.json();
  if(!manifest.version||!Array.isArray(manifest.files)||!manifest.files.length)throw new Error('ملف التحديث غير صالح.');
  const meta=await caches.open(OTA_META);
