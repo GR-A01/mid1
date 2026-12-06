@@ -1030,13 +1030,13 @@ const aiExplanation=document.getElementById('aiExplanation');
 const aiModelStatus=document.getElementById('aiModelStatus');
 const explainMoveButton=document.getElementById('explainMove');
 const stopAiButton=document.getElementById('stopAiModel');
-let aiWorker=null,aiRequestBusy=false,aiReady=false,aiIdleTimer=null,aiWorkerMode='unknown';
+let aiWorker=null,aiRequestBusy=false,aiReady=false,aiIdleTimer=null,aiWorkerMode='unknown',aiOutputTarget=aiExplanation,aiActiveButton=explainMoveButton;
 function aiStatus(message){aiModelStatus.textContent=message}
 function stopLocalAi(showMessage=true){
  if(aiIdleTimer)clearTimeout(aiIdleTimer);aiIdleTimer=null;
  if(aiWorker){aiWorker.terminate();aiWorker=null}
  aiReady=false;aiRequestBusy=false;aiWorkerMode='unknown';
- explainMoveButton.disabled=false;stopAiButton.disabled=true;
+ explainMoveButton.disabled=false;document.getElementById('coachSubmit').disabled=false;document.getElementById('strategyAnalysis').disabled=false;aiActiveButton.disabled=false;stopAiButton.disabled=true;
  if(showMessage){aiStatus('تم إيقاف النموذج وتحرير ذاكرته. سيُحمّل مجددًا عند الطلب التالي.');aiExplanation.textContent=''}
 }
 function scheduleAiUnload(delay=2*60*1000){
@@ -1052,12 +1052,12 @@ function createAiWorker(){
   if(msg.type==='progress'){aiStatus('تحميل النموذج: '+(msg.file||'ملفات النموذج')+' '+(Number.isFinite(msg.progress)?Math.round(msg.progress)+'%':''));return}
   if(msg.type==='ready'){aiReady=true;aiWorkerMode=msg.device||'CPU';aiStatus('النموذج جاهز على '+(aiWorkerMode==='webgpu'?'GPU':'CPU')+'.');stopAiButton.disabled=false;return}
   if(msg.type==='result'){
-   aiExplanation.textContent=msg.text||'لم ينتج النموذج شرحًا.';
-   aiRequestBusy=false;explainMoveButton.disabled=false;scheduleAiUnload();return;
+   aiOutputTarget.textContent=msg.text||'لم ينتج النموذج شرحًا.';
+   aiRequestBusy=false;aiActiveButton.disabled=false;scheduleAiUnload();return;
   }
   if(msg.type==='error'){
-   aiExplanation.textContent=msg.text||'تعذّر تشغيل النموذج.';
-   aiRequestBusy=false;explainMoveButton.disabled=false;
+   aiOutputTarget.textContent=msg.text||'تعذّر تشغيل النموذج.';
+   aiRequestBusy=false;aiActiveButton.disabled=false;
    if(msg.fatal)stopLocalAi(false);
    else scheduleAiUnload();
   }
@@ -1090,7 +1090,7 @@ async function explainCurrentMove(){
   loss_cp:row.loss,label:row.label,depth:row.depth,pv_san:row.pvSan||'',
   opponent_reply_pv_san:row.replyPvSan||'',level:document.getElementById("aiLevel").value
  };
- aiRequestBusy=true;explainMoveButton.disabled=true;stopAiButton.disabled=false;
+ aiRequestBusy=true;aiOutputTarget=aiExplanation;aiActiveButton=explainMoveButton;explainMoveButton.disabled=true;stopAiButton.disabled=false;
  aiExplanation.textContent='يُحضّر شرح النقلة محليًا على جهازك...';
  try{
   createAiWorker();
@@ -1116,6 +1116,75 @@ async function explainCurrentMove(){
  }
 }
 explainMoveButton.addEventListener('click',explainCurrentMove);
+
+async function runAiTask(task,payload,target,button){
+ if(aiRequestBusy)return;
+ if(!('Worker'in window)){target.textContent='متصفحك لا يدعم تشغيل النموذج في عامل منفصل.';return}
+ if(navigator.deviceMemory&&navigator.deviceMemory<3){target.textContent='ذاكرة الجهاز محدودة لتشغيل نموذج Qwen 0.5B بأمان.';return}
+ if(aiIdleTimer){clearTimeout(aiIdleTimer);aiIdleTimer=null}
+ aiOutputTarget=target;aiActiveButton=button;aiRequestBusy=true;button.disabled=true;stopAiButton.disabled=false;
+ target.textContent='يُحضّر Qwen التحليل محليًا على جهازك...';
+ try{
+  createAiWorker();
+  if(!aiReady)aiWorker.postMessage({type:'load',mode:document.getElementById('aiDeviceMode').value});
+  const sendWhenReady=()=>{if(!aiRequestBusy||!aiWorker)return;if(!aiReady){setTimeout(sendWhenReady,350);return}aiWorker.postMessage({type:'explain',payload:{...payload,task,level:document.getElementById('aiLevel').value}})};
+  sendWhenReady();
+  const started=Date.now();
+  const guard=()=>{if(!aiRequestBusy)return;if(Date.now()-started>240000){target.textContent='استغرق النموذج وقتًا طويلًا؛ أوقفناه لحماية موارد الهاتف.';stopLocalAi(false);aiStatus('توقف بسبب انتهاء المهلة.');return}setTimeout(guard,1000)};
+  guard();
+ }catch(error){target.textContent=error.message||'تعذّر بدء المهمة.';aiRequestBusy=false;button.disabled=false}
+}
+let coachFen=null,coachTurn=null;
+document.getElementById('coachStart').addEventListener('click',()=>{
+ if(!history.length){document.getElementById('coachResult').textContent='حمّل مباراة PGN أولًا.';return}
+ coachFen=game.fen();coachTurn=game.turn();
+ document.getElementById('coachPanel').hidden=false;
+ document.getElementById('coachMoveInput').value='';
+ document.getElementById('coachPrompt').textContent='الدور الآن على '+(coachTurn==='w'?'الأبيض':'الأسود')+'. ابحث عن أفضل نقلة في هذه الوضعية وأدخلها بصيغة SAN. لن أظهر الحل قبل إجابتك.';
+ document.getElementById('coachResult').textContent='التمرين جاهز. فكّر في التهديدات والقطع غير المحمية قبل الإجابة.';
+ document.getElementById('coachMoveInput').focus();
+});
+document.getElementById('coachSubmit').addEventListener('click',async()=>{
+ const output=document.getElementById('coachResult'),button=document.getElementById('coachSubmit');
+ if(!coachFen){output.textContent='اضغط «اختبرني» أولًا لبدء تمرين جديد.';return}
+ if(analysisBusy||aiRequestBusy)return;
+ const text=document.getElementById('coachMoveInput').value.trim();
+ if(!text){output.textContent='أدخل نقلة أولًا، مثل Nf3 أو e4.';return}
+ const attempt=new Chess(coachFen),move=attempt.move(text,{sloppy:true});
+ if(!move){output.textContent='هذه النقلة غير قانونية أو لم أفهم صياغتها. استخدم SAN مثل Nf3 أو exd5 أو O-O.';return}
+ analysisBusy=true;button.disabled=true;output.textContent='Stockfish يتحقق من إجابتك...';
+ try{
+  await bootStockfish();
+  const depth=Math.min(16,Math.max(12,getEngineSettings().baseDepth));
+  const bestEval=await uciSearch(coachFen,depth,240000);
+  const candidateEval=await uciSearch(attempt.fen(),depth,240000);
+  const whiteBest=bestEval.score*(coachTurn==='w'?1:-1);
+  const whiteCandidate=candidateEval.score*(attempt.turn()==='w'?1:-1);
+  const loss=Math.max(0,Math.round(coachTurn==='w'?whiteBest-whiteCandidate:whiteCandidate-whiteBest));
+  const payload={fen_before:coachFen,fen_after:attempt.fen(),side:coachTurn==='w'?'الأبيض':'الأسود',played_move:move.san,candidate_move:move.san,candidate_loss_cp:loss,best_move:sanFromUci(coachFen,bestEval.bestmove),best_line:pvToSan(coachFen,bestEval.pv),level:document.getElementById('aiLevel').value};
+  analysisBusy=false;
+  runAiTask('coach',payload,output,button);
+ }catch(error){output.textContent=error.message||'تعذّر تقييم المحاولة.'}
+ finally{analysisBusy=false;button.disabled=false}
+});
+document.getElementById('strategyAnalysis').addEventListener('click',async()=>{
+ const button=document.getElementById('strategyAnalysis'),output=document.getElementById('strategyResult');
+ if(!history.length){output.textContent='حمّل مباراة PGN أولًا.';return}
+ if(analysisBusy||aiRequestBusy)return;
+ analysisBusy=true;button.disabled=true;output.textContent='Stockfish يحسب خطًا مرجعيًا للوضعية...';
+ try{
+  await bootStockfish();
+  const fen=game.fen(),depth=Math.min(16,Math.max(12,getEngineSettings().baseDepth));
+  const result=await uciSearch(fen,depth,240000);
+  const row=cursor>0?sfResults[cursor-1]:null;
+  const payload={position_fen:fen,fen_before:fen,fen_after:fen,side_to_move:game.turn()==='w'?'الأبيض':'الأسود',side:game.turn()==='w'?'الأبيض':'الأسود',played_move:row?.played||'',best_move:sanFromUci(fen,result.bestmove),best_line:pvToSan(fen,result.pv),pv_san:pvToSan(fen,result.pv),depth,level:document.getElementById('aiLevel').value};
+  analysisBusy=false;
+  runAiTask('strategy',payload,output,button);
+ }catch(error){output.textContent=error.message||'تعذّر تحليل الخطة الاستراتيجية.'}
+ finally{analysisBusy=false;button.disabled=false}
+});
+document.getElementById('coachMoveInput').addEventListener('keydown',event=>{if(event.key==='Enter')document.getElementById('coachSubmit').click()});
+
 stopAiButton.addEventListener('click',()=>stopLocalAi(true));
 document.getElementById('aiDeviceMode').addEventListener('change',()=>{if(aiWorker&&!aiRequestBusy)stopLocalAi(false);else if(aiRequestBusy)aiStatus('سيُطبّق اختيار GPU/CPU الجديد عند إعادة تحميل النموذج بعد إيقاف الشرح الحالي.');});
 document.addEventListener("visibilitychange",()=>{if(document.hidden&&aiWorker&&!aiRequestBusy)scheduleAiUnload(45000);else if(!document.hidden&&aiWorker&&!aiRequestBusy)scheduleAiUnload()});
