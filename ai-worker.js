@@ -111,6 +111,7 @@ async function explain(payload) {
         sharedFacts,
         'محاولة اللاعب: '+clean(payload.candidate_move,20),
         'خسارة التقييم بعد محاولة اللاعب بالسنتيبيدون: '+Math.max(0,Math.min(100000,Number(payload.candidate_loss_cp)||0)),
+        'عدد محاولات اللاعب في هذا التمرين: '+Math.max(1,Math.min(10,Number(payload.coach_attempt_count)||1)),
         'أفضل نقلة من المحرك: '+clean(payload.best_move,20),
         'أفضل خط من الوضعية: '+clean(payload.best_line,240),
         'مستوى الشرح: '+levelGuide
