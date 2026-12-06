@@ -621,8 +621,15 @@ restoreKashaffSettings();
 function updateEngineSettingsNote(){
  const native=!!window.Capacitor?.Plugins?.KashaffBackground;
  const note=document.getElementById('engineSettingsNote');
- document.getElementById('engineThreads').disabled=!native;document.getElementById('engineHash').disabled=!native;
- if(note)note.textContent=native?'الإعدادات النشطة: '+getEngineSettings().threads+' نواة و'+getEngineSettings().hashMb+' MB ذاكرة. تُطبّق على محرك Stockfish الأصلي في Android.':'في هذا المتصفح يعمل Stockfish الحالي بخيط واحد وبذاكرة ثابتة؛ إعدادات الأنوية وHash تُطبّق عند تشغيل تطبيق Android الأصلي فقط.';
+ const cfg=getEngineSettings();
+ document.getElementById('engineThreads').disabled=!native;
+ document.getElementById('engineHash').disabled=!native;
+ if(note){
+  const depthText='العمق الأساسي '+cfg.baseDepth+'، وتدقيق الأخطاء '+cfg.refineDepth;
+  note.textContent=native
+   ?'إعدادات التحليل القادمة: '+depthText+'؛ '+cfg.threads+' نواة؛ وذاكرة Hash بحجم '+cfg.hashMb+' MB. تُطبّق هذه القيم عند بدء التحليل الأصلي، ويُعاد تدقيق النقلات التي يتجاوز فقدها 0.90 بعمق التدقيق.'
+   :'إعدادات العمق فعّالة: '+depthText+'. يعمل محرك المتصفح بخيط واحد وبذاكرة ثابتة؛ تحكم الأنوية وHash متاح فقط في تطبيق Android الأصلي، ولا نعرضهما كإعدادين فعّالين في المتصفح.';
+ }
 }
 ['engineThreads','engineHash','engineBaseDepth','engineRefineDepth'].forEach(id=>document.getElementById(id)?.addEventListener('change',updateEngineSettingsNote));
 updateEngineSettingsNote();
