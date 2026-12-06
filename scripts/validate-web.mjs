@@ -21,7 +21,7 @@ if (missingLabelTargets.length) throw new Error('Labels reference missing ids: '
 const missingScriptTargets = [...html.matchAll(/getElementById\(["']([^"']+)["']\)/g)]
   .map(match => match[1]).filter(id => !idSet.has(id));
 if (missingScriptTargets.length) throw new Error('JavaScript references missing ids: ' + [...new Set(missingScriptTargets)].join(', '));
-if (!html.includes('id="aiDeviceMode"') || !html.includes('id="explainMove"') || !html.includes('id="stopAiModel"') || !html.includes('id="kashaffOtaCheck"') || !html.includes('id="kashaffOtaStatus"')) {
+if (!html.includes('id="aiDeviceMode"') || !html.includes('id="explainMove"') || !html.includes('id="stopAiModel"') || !html.includes('id="kashaffOtaCheck"') || !html.includes('id="kashaffOtaStatus"') || !html.includes('id="settingsToggle"') || !html.includes('id="settingsMenu"')) {
   throw new Error('AI controls are missing from the page.');
 }
 
