@@ -1172,14 +1172,25 @@ async function runAiTask(task,payload,target,button){
   guard();
  }catch(error){target.textContent=error.message||'تعذّر بدء المهمة.';aiRequestBusy=false;button.disabled=false}
 }
-let coachFen=null,coachTurn=null;
+let coachFen=null,coachTurn=null,coachAttempts=0,coachTargetIndex=-1;
 document.getElementById('coachStart').addEventListener('click',()=>{
- if(!history.length){document.getElementById('coachResult').textContent='حمّل مباراة PGN أولًا.';return}
- coachFen=game.fen();coachTurn=game.turn();
+ const output=document.getElementById('coachResult');
+ if(!history.length){output.textContent='حمّل مباراة PGN أولًا.';return}
+ let target=-1;
+ // Prefer the currently selected mistake; otherwise use the nearest discovered mistake.
+ for(let i=Math.min(cursor-1,sfResults.length-1);i>=0;i--){if(sfResults[i]&&sfResults[i].loss>40){target=i;break}}
+ if(target<0){for(let i=Math.max(0,cursor);i<sfResults.length;i++){if(sfResults[i]&&sfResults[i].loss>40){target=i;break}}}
+ if(target<0){for(let i=sfResults.length-1;i>=0;i--){if(sfResults[i]&&sfResults[i].loss>40){target=i;break}}}
+ if(target<0){output.textContent='لم أجد نقلة مصنفة كغير دقيقة أو خطأ أو خطأ فادح بعد. حلّل المباراة أولًا، ثم اختر نقلة مشكوكًا فيها.';return}
+ coachTargetIndex=target;
+ // Move the board to the position BEFORE the selected mistake, so the same side can find a better move.
+ go(target);
+ coachFen=game.fen();coachTurn=game.turn();coachAttempts=0;
+ const mistake=history[target],row=sfResults[target];
  document.getElementById('coachPanel').hidden=false;
  document.getElementById('coachMoveInput').value='';
- document.getElementById('coachPrompt').textContent='الدور الآن على '+(coachTurn==='w'?'الأبيض':'الأسود')+'. ابحث عن أفضل نقلة في هذه الوضعية وأدخلها بصيغة SAN. لن أظهر الحل قبل إجابتك.';
- document.getElementById('coachResult').textContent='التمرين جاهز. فكّر في التهديدات والقطع غير المحمية قبل الإجابة.';
+ document.getElementById('coachPrompt').textContent='وجدت نقلة '+mistake.san+' المصنفة «'+row.label+'». أعد الرقعة إلى ما قبلها: دور '+(coachTurn==='w'?'الأبيض':'الأسود')+'. حاول إيجاد بديل أفضل. لن أكشف الحل في محاولتك الأولى.';
+ output.textContent='ابدأ بفحص كشوف الخصم وأخذه وتهديداته، ثم ابحث عن القطعة أو المربع الذي يحتاج إلى تحسين.';
  document.getElementById('coachMoveInput').focus();
 });
 document.getElementById('coachHint').addEventListener('click',async()=>{
@@ -1214,7 +1225,8 @@ document.getElementById('coachSubmit').addEventListener('click',async()=>{
   const whiteBest=bestEval.score*(coachTurn==='w'?1:-1);
   const whiteCandidate=candidateEval.score*(attempt.turn()==='w'?1:-1);
   const loss=Math.max(0,Math.round(coachTurn==='w'?whiteBest-whiteCandidate:whiteCandidate-whiteBest));
-  const payload={fen_before:coachFen,fen_after:attempt.fen(),side:coachTurn==='w'?'الأبيض':'الأسود',played_move:move.san,candidate_move:move.san,candidate_loss_cp:loss,best_move:sanFromUci(coachFen,bestEval.bestmove),best_line:pvToSan(coachFen,bestEval.pv),score_cp:bestEval.score,depth,level:document.getElementById('aiLevel').value};
+  coachAttempts++;
+  const payload={fen_before:coachFen,fen_after:attempt.fen(),side:coachTurn==='w'?'الأبيض':'الأسود',played_move:history[coachTargetIndex]?.san||'',candidate_move:move.san,candidate_loss_cp:loss,coach_attempt_count:coachAttempts,best_move:sanFromUci(coachFen,bestEval.bestmove),best_line:pvToSan(coachFen,bestEval.pv),score_cp:bestEval.score,depth,level:document.getElementById('aiLevel').value};
   analysisBusy=false;
   runAiTask('coach',payload,output,button);
  }catch(error){output.textContent=error.message||'تعذّر تقييم المحاولة.'}
