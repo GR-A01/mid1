@@ -17,3 +17,13 @@
 يمكن إنشاء نسخة Android تجريبية (Debug APK) باستخدام Capacitor وGitHub Actions. راجع [ANDROID-APP.md](ANDROID-APP.md) لخطوات البناء والتنزيل والقيود المعروفة.
 
 **ملاحظة:** وضع GPU/CPU الحالي خاص بنموذج Qwen. محرك Stockfish الحالي يعمل على CPU، كما أن التشغيل الكامل دون إنترنت غير مضمون لأن ملفات المحرك والنموذج تُنزّل عند الحاجة.
+
+
+## Multi-engine analysis and training
+
+- The primary match analyzer remains Stockfish 19 Lite. On Android, the native ARM64 Stockfish service accepts configurable depth, thread count, and hash memory. Automatic settings are conservative and capped for phone thermals and memory.
+- The optional Berserk NNUE comparison engine is loaded only when requested. Its official browser WebAssembly binary is approximately 64.5 MB and is fetched from the upstream Berserk-web distribution; it is not bundled into the APK and requires an internet connection on first use.
+- The comparison panel evaluates the current board position with Stockfish and/or Berserk and shows each engine's best move, score, and candidate lines. It is an on-demand position comparison, not a second full-game background analysis.
+- Qwen now supports three tasks: move explanation, an interactive move-answer coach, and strategic position planning. The coach validates the submitted SAN move and compares it with Stockfish before asking Qwen to explain the result.
+- Browser Stockfish remains single-threaded; thread and hash controls are enabled only in the Android native engine. Depth controls work in both modes.
+- Berserk is distributed under the Unlicense; its upstream source and license are retained in the engines/berserk directory.
