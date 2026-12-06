@@ -48,6 +48,8 @@ jobs:
         run: npm run validate:web
       - name: Generate Android project
         run: npx cap add android
+      - name: Add KASHAFF foreground analysis service
+        run: npm run android:patch
       - name: Sync Android project
         run: npx cap sync android
       - name: Restore stable KASHAFF debug signing key
