@@ -98,7 +98,7 @@ async function explain(payload) {
       best_line_before_move: clean(payload.pv_san, 160),
       opponent_reply_line_after_played_move: clean(payload.opponent_reply_pv_san, 220)
     };
-    task = ['coach','strategy'].includes(payload.task) ? payload.task : 'explain';
+    task = ['coach','hint','strategy'].includes(payload.task) ? payload.task : 'explain';
     const sharedFacts = 'بيانات الوضعية والمحرك: '+JSON.stringify(facts);
     if (task === 'coach') {
       prompt = [
@@ -113,6 +113,17 @@ async function explain(payload) {
         'أفضل خط من الوضعية: '+clean(payload.best_line,240),
         'مستوى الشرح: '+levelGuide
       ].join('\n\n');
+    } else if (task === 'hint') {
+      prompt = [
+        'أنت مدرب شطرنج عربي يعطي تلميحًا تدريجيًا للاعب أثناء حل تمرين.',
+        'لا تكشف النقلة الأفضل ولا تكتب SAN أو UCI للنقلة المطلوبة. لا تعرض الحل كاملًا.',
+        'قدّم تلميحًا واحدًا مفيدًا فقط: وجّه انتباه اللاعب إلى تهديد الخصم أو قطعة غير محمية أو مربع حاسم أو فكرة تكتيكية مدعومة بخط Stockfish. اجعل التلميح سؤالًا أو توجيهًا قصيرًا يساعده على اكتشاف النقلة بنفسه.',
+        'إذا لم تكف بيانات الوضعية لإثبات فكرة تكتيكية، قدّم تلميحًا عامًا عن فحص الكشوف والأخذ والتهديدات دون اختراع تكتيك.',
+        sharedFacts,
+        'أفضل خط متاح: '+clean(payload.best_line,240),
+        'أفضل نقلة (استخدمها لفهم الحل فقط ولا تكشفها): '+clean(payload.best_move,20),
+        'اكتب بالعربية الفصحى، في جملتين كحد أقصى.'
+      ].join('\\n\\n');
     } else if (task === 'strategy') {
       prompt = [
         'أنت مدرب شطرنج استراتيجي عربي. حلل الوضعية المحددة وقدم خطة عملية لكل طرف.',
@@ -141,7 +152,7 @@ async function explain(payload) {
     }
     post('status', { text: 'النموذج يعمل على '+(activeDevice === 'webgpu' ? 'GPU' : 'CPU')+' ويحلل بيانات Stockfish...' });
     const output = await generator(prompt, {
-      max_new_tokens: task === 'strategy' ? 300 : task === 'coach' ? 240 : level === 'advanced' ? 240 : level === 'intermediate' ? 190 : 135,
+      max_new_tokens: task === 'strategy' ? 420 : task === 'coach' ? 300 : task === 'hint' ? 110 : level === 'advanced' ? 280 : level === 'intermediate' ? 220 : 160,
       do_sample: false,
       return_full_text: false,
       repetition_penalty: 1.08
@@ -157,7 +168,7 @@ async function explain(payload) {
         generator = await pipeline('text-generation', MODEL, { dtype: 'q4' });
         activeDevice = 'wasm';
         const retry = await generator(prompt, {
-          max_new_tokens: task === 'strategy' ? 300 : task === 'coach' ? 240 : level === 'advanced' ? 240 : level === 'intermediate' ? 190 : 135,
+          max_new_tokens: task === 'strategy' ? 420 : task === 'coach' ? 300 : task === 'hint' ? 110 : level === 'advanced' ? 280 : level === 'intermediate' ? 220 : 160,
           do_sample: false,
           return_full_text: false,
           repetition_penalty: 1.08
