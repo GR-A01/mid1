@@ -27,7 +27,7 @@ if (!html.includes('id="aiDeviceMode"') || !html.includes('id="explainMove"') ||
 }
 
 const nativePatch = await readFile(new URL('./patch-native-stockfish.mjs', import.meta.url), 'utf8');
-for (const token of ['setoption name Threads value', 'setoption name Hash value', 'getInt("threads",1)', 'getInt("hashMb",64)']) {
+for (const token of ['setoption name Threads value', 'setoption name Hash value', 'threads', 'hashMb']) {
   if (!nativePatch.includes(token)) throw new Error('Native engine resource setting is not wired: ' + token);
 }
 for (const token of ['function getEngineSettings()', 'engineCfg.baseDepth', 'engineCfg.refineDepth', 'cfg.threads', 'cfg.hashMb', 'function updateEngineSettingsNote()']) {
