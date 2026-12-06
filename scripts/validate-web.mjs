@@ -21,8 +21,8 @@ if (missingLabelTargets.length) throw new Error('Labels reference missing ids: '
 const missingScriptTargets = [...html.matchAll(/getElementById\(["']([^"']+)["']\)/g)]
   .map(match => match[1]).filter(id => !idSet.has(id));
 if (missingScriptTargets.length) throw new Error('JavaScript references missing ids: ' + [...new Set(missingScriptTargets)].join(', '));
-if (!html.includes('id="aiDeviceMode"') || !html.includes('id="explainMove"') || !html.includes('id="stopAiModel"') || !html.includes('id="kashaffOtaCheck"') || !html.includes('id="kashaffOtaStatus"') || !html.includes('id="settingsToggle"') || !html.includes('id="settingsMenu"')) {
-  throw new Error('AI controls are missing from the page.');
+if (!html.includes('id="aiDeviceMode"') || !html.includes('id="explainMove"') || !html.includes('id="stopAiModel"') || !html.includes('id="kashaffOtaCheck"') || !html.includes('id="kashaffOtaStatus"') || !html.includes('id="settingsToggle"') || !html.includes('id="settingsMenu"') || !html.includes('id="engineDeviceMode"') || !html.includes('id="stopGameAnalysis"')) {
+  throw new Error('Required AI, engine-device, background-analysis, or settings controls are missing from the page.');
 }
 
 for (let i = 0; i < inlineScripts.length; i++) {
@@ -45,4 +45,4 @@ for (const file of rootFiles) await access(new URL('../www/' + file, import.meta
 const pieces = await readdir(new URL('../www/pieces', import.meta.url));
 if (pieces.length === 0) throw new Error('www/pieces is empty.');
 
-console.log('Web validation passed: inline JS, AI worker, service worker, DOM references, JSON config, and packaged assets.');
+console.log('Web validation passed: inline JS, AI and Stockfish controls, service worker, DOM references, JSON config, and packaged assets.');
