@@ -613,6 +613,7 @@ function getEngineSettings(){
 function updateEngineSettingsNote(){
  const native=!!window.Capacitor?.Plugins?.KashaffBackground;
  const note=document.getElementById('engineSettingsNote');
+ document.getElementById('engineThreads').disabled=!native;document.getElementById('engineHash').disabled=!native;
  if(note)note.textContent=native?'الإعدادات النشطة: '+getEngineSettings().threads+' نواة و'+getEngineSettings().hashMb+' MB ذاكرة. تُطبّق على محرك Stockfish الأصلي في Android.':'في هذا المتصفح يعمل Stockfish الحالي بخيط واحد وبذاكرة ثابتة؛ إعدادات الأنوية وHash تُطبّق عند تشغيل تطبيق Android الأصلي فقط.';
 }
 ['engineThreads','engineHash','engineBaseDepth','engineRefineDepth'].forEach(id=>document.getElementById(id)?.addEventListener('change',updateEngineSettingsNote));
@@ -753,7 +754,12 @@ function uciMultiPvSearch(fen,depth,timeoutMs=180000){
 }
 
 let berserkWorker=null,berserkReady=false,berserkInitPromise=null,berserkSequence=0,berserkPending=new Map();
-const BERSERK_WASM_URL='https://media.githubusercontent.com/media/official-knightly/Berserk/main/wasm/browser/berserk_bg.wasm';
+const BERSERK_WASM_URL='https://media.githubusercontent.com/media/official-knightly/Berserk-web/main/engine/berserk_bg.wasm';
+function releaseBerserk(){
+ if(berserkWorker){berserkWorker.terminate();berserkWorker=null}
+ berserkReady=false;berserkInitPromise=null;
+ berserkPending.forEach(p=>p.reject(new Error('تم تحرير ذاكرة Berserk.')));berserkPending.clear();
+}
 function ensureBerserk(){
  if(berserkReady)return Promise.resolve();
  if(berserkInitPromise)return berserkInitPromise;
@@ -825,7 +831,7 @@ async function compareCurrentEngines(){
   }
   output.innerHTML=cards.join('')+'<p class="note">التقييمات من محركين مستقلين؛ اختلافها طبيعي بسبب اختلاف الشبكة وطريقة البحث والوقت المتاح.</p>';
  }catch(error){output.textContent=error.message||'تعذرت مقارنة المحركات.'}
- finally{analysisBusy=false;button.disabled=false}
+ finally{analysisBusy=false;button.disabled=false;releaseBerserk()}
 }
 document.getElementById('compareEngines').addEventListener('click',compareCurrentEngines);
 function classifyLoss(loss){
