@@ -48,9 +48,22 @@ jobs:
         run: npm run validate:web
       - name: Check Android patch script syntax
         run: node --check scripts/patch-android.mjs
+      - name: Install Android NDK
+        run: yes | "$ANDROID_HOME/cmdline-tools/latest/bin/sdkmanager" "ndk;27.2.12479018"
+      - name: Build native Stockfish for Android arm64
+        run: |
+          git clone --depth 1 https://github.com/official-stockfish/Stockfish.git /tmp/Stockfish
+          export NDK_BIN="$ANDROID_HOME/ndk/27.2.12479018/toolchains/llvm/prebuilt/linux-x86_64/bin"
+          export PATH="$NDK_BIN:$PATH"
+          cd /tmp/Stockfish/src
+          make net
+          make -j2 build ARCH=armv8 COMP=ndk
+          mkdir -p "$GITHUB_WORKSPACE/android/app/src/main/jniLibs/arm64-v8a"
+          cp stockfish "$GITHUB_WORKSPACE/android/app/src/main/jniLibs/arm64-v8a/libstockfish.so"
+          chmod 755 "$GITHUB_WORKSPACE/android/app/src/main/jniLibs/arm64-v8a/libstockfish.so"
       - name: Generate Android project
         run: npx cap add android
-      - name: Add KASHAFF foreground analysis service
+      - name: Add native Stockfish foreground analysis service
         run: npm run android:patch
       - name: Sync Android project
         run: npx cap sync android
