@@ -602,6 +602,22 @@ let sfPositionEvals=[];
 const ENGINE_BASE='https://unpkg.com/stockfish@19.0.1/bin/';
 function engineStatus(t){document.getElementById('engineStatus').textContent=t}
 function setProgress(done,total){document.getElementById('progressBar').style.width=(total?Math.round(done/total*100):0)+'%'}
+function getEngineSettings(){
+ const memory=Number(navigator.deviceMemory)||4,cores=Number(navigator.hardwareConcurrency)||2;
+ const threadChoice=Number(document.getElementById('engineThreads')?.value||0);
+ const hashChoice=Number(document.getElementById('engineHash')?.value||0);
+ const threads=threadChoice||Math.max(1,Math.min(4,cores-1,memory<=4?2:4));
+ const hashMb=hashChoice||(memory<=2?32:memory<=4?64:memory<=8?128:256);
+ return {threads:Math.max(1,Math.min(4,threads)),hashMb:Math.max(16,Math.min(512,hashMb)),baseDepth:Number(document.getElementById('engineBaseDepth')?.value||12),refineDepth:Number(document.getElementById('engineRefineDepth')?.value||16)};
+}
+function updateEngineSettingsNote(){
+ const native=!!window.Capacitor?.Plugins?.KashaffBackground;
+ const note=document.getElementById('engineSettingsNote');
+ if(note)note.textContent=native?'الإعدادات النشطة: '+getEngineSettings().threads+' نواة و'+getEngineSettings().hashMb+' MB ذاكرة. تُطبّق على محرك Stockfish الأصلي في Android.':'في هذا المتصفح يعمل Stockfish الحالي بخيط واحد وبذاكرة ثابتة؛ إعدادات الأنوية وHash تُطبّق عند تشغيل تطبيق Android الأصلي فقط.';
+}
+['engineThreads','engineHash','engineBaseDepth','engineRefineDepth'].forEach(id=>document.getElementById(id)?.addEventListener('change',updateEngineSettingsNote));
+updateEngineSettingsNote();
+
 function bootStockfish(){
  return new Promise(async(resolve,reject)=>{
   if(sfReady&&sfWorker){resolve();return}
@@ -765,7 +781,7 @@ function sanFromUci(fen,uci){
 async function runNativeStockfishBatch(fens,depth,stageLabel){
  const plugin=window.Capacitor?.Plugins?.KashaffBackground;
  if(!plugin?.startAnalysis||!plugin?.status)return null;
- await plugin.startAnalysis({fens,depth});
+ const cfg=getEngineSettings();await plugin.startAnalysis({fens,depth,threads:cfg.threads,hashMb:cfg.hashMb});
  let status;
  while(true){
   if(analysisCancelled){await plugin.stop();throw new Error('أوقف المستخدم التحليل.')}
@@ -801,7 +817,7 @@ async function analyzeGame(){
  if(!history.length){engineStatus('حمّل مباراة PGN أولًا حتى يتم تحليلها.');return}
  analysisBusy=true;analysisCancelled=false;const btn=document.getElementById('analyze');const stopBtn=document.getElementById('stopGameAnalysis');btn.disabled=true;stopBtn.disabled=false;document.getElementById('analysisResult').textContent='جارٍ تجهيز المباراة...';setProgress(0,history.length+1);await startNativeAnalysisService();
  try{
-  engineStatus('جارٍ تحميل Stockfish 19 Lite...');await bootStockfish();
+  const engineCfg=getEngineSettings();engineStatus('جارٍ تحميل Stockfish 19 Lite...');await bootStockfish();
   const replay=new Chess(initialPositionFen),fens=[replay.fen()];
   for(const m of history){const ok=replay.move({from:m.from,to:m.to,promotion:m.promotion||'q'});if(!ok)throw new Error('تعذّر إعادة بناء المباراة');fens.push(replay.fen())}
   const evals=[];
@@ -832,15 +848,15 @@ async function analyzeGame(){
    }
   };
   // Stage 1: Android-native Stockfish continues independently of the WebView task.
-  const nativeBaseline=await runNativeStockfishBatch(fens,12,'المرحلة 1/2 — تحليل سريع');
+  const nativeBaseline=await runNativeStockfishBatch(fens,engineCfg.baseDepth,'المرحلة 1/2 — تحليل سريع');
   if(nativeBaseline){evals.push(...nativeBaseline);}
   else{
    for(let i=0;i<fens.length;i++){
     if(analysisCancelled)throw new Error('أوقف المستخدم التحليل.');
-    evals.push(await uciSearch(fens[i],12));
+    evals.push(await uciSearch(fens[i],engineCfg.baseDepth));
     if(analysisCancelled)throw new Error('أوقف المستخدم التحليل.');
     setProgress(i+1,fens.length);
-    engineStatus('المرحلة 1/2: تحليل سريع '+(i+1)+' من '+fens.length+' — عمق 12');
+    engineStatus('المرحلة 1/2: تحليل سريع '+(i+1)+' من '+fens.length+' — عمق '+engineCfg.baseDepth);
    }
   }
   let rows=buildRows();
@@ -849,16 +865,16 @@ async function analyzeGame(){
   const mediumPositions=positionsForRows(mediumRows);
   if(mediumPositions.size){
    const positions=[...mediumPositions];
-   const nativeRefine=await runNativeStockfishBatch(positions.map(position=>fens[position]),16,'المرحلة 2/2 — تدقيق النقلات غير الدقيقة');
+   const nativeRefine=await runNativeStockfishBatch(positions.map(position=>fens[position]),engineCfg.refineDepth,'المرحلة 2/2 — تدقيق النقلات غير الدقيقة');
    if(nativeRefine){positions.forEach((position,index)=>{evals[position]=nativeRefine[index]});}
-   else await runStage(mediumPositions,16,2,fens.length);
+   else await runStage(mediumPositions,engineCfg.refineDepth,2,fens.length);
    rows=buildRows();
   }
   sfResults=rows;sfPositionEvals=evals.slice();render();
   document.getElementById('analysisResult').innerHTML='<div><strong>اكتمل التحليل التكتيكي</strong><br><small class="muted">اختر أي نقلة لرؤية الرد المتوقع من الخصم والخط الذي حسبه Stockfish.</small></div>'+rows.map(r=>'<div class="eval-row"><span>#'+r.n+' '+r.side+': <b>'+r.played+'</b><br><small class="muted">رد الخصم المتوقع: '+(r.replyPvSan||'غير متاح')+'<br>البديل المقترح: '+r.best+'</small></span><button type="button" class="tag" data-review-move="'+r.n+'">اعرض الخط</button></div>').join('');
   document.querySelectorAll('[data-review-move]').forEach(button=>button.addEventListener('click',()=>go(Number(button.dataset.reviewMove))));
-  const depth12=rows.filter(r=>r.depth===12).length,depth16=rows.filter(r=>r.depth===16).length;
-  engineStatus('اكتمل التحليل — '+depth12+' نقلة بعمق 12، و'+depth16+' نقلة بعمق 16.');
+  const depth12=rows.filter(r=>r.depth===engineCfg.baseDepth).length,depth16=rows.filter(r=>r.depth===engineCfg.refineDepth).length;
+  engineStatus('اكتمل التحليل — '+depth12+' نقلة بعمق '+engineCfg.baseDepth+'، و'+depth16+' نقلة بعمق '+engineCfg.refineDepth+'.');
  }catch(err){engineStatus(err.message||'حدث خطأ أثناء التحليل.');document.getElementById('analysisResult').textContent='لم يكتمل التحليل. يمكنك إعادة المحاولة بعد التأكد من الاتصال بالإنترنت.'}
  finally{analysisBusy=false;analysisCancelled=false;btn.disabled=false;stopBtn.disabled=true;await stopNativeAnalysisService()}
 }
