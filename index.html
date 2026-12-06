@@ -842,7 +842,7 @@ async function compareCurrentEngines(){
    const sfWhite=sf.score*(turn==='w'?1:-1),bkWhite=bk.scoreCp*(turn==='w'?1:-1);
    const difference=Math.abs(sfWhite-bkWhite)/100;
    const sfMove=sanFromUci(fen,sf.bestmove),bkMove=sanFromUci(fen,bk.bestmove);
-   const sfLines=(sf.variationList||[]).slice(0,3).map(v=>(v.pv||'').trim().split(/\\s+/)[0]).filter(Boolean);
+   const sfLines=(sf.variationList||[]).slice(0,3).map(v=>(v.pv||'').trim().split(/\s+/)[0]).filter(Boolean);
    const bkLines=(bk.candidates||[]).slice(0,3).map(v=>v.uci).filter(Boolean);
    const common=sfLines.filter(move=>bkLines.includes(move));
    const agree=sf.bestmove===bk.bestmove;
