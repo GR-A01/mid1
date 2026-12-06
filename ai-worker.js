@@ -75,6 +75,7 @@ async function explain(payload) {
   generating = true;
   let prompt = '';
   let level = 'intermediate';
+  let task = 'explain';
   try {
     level = ['beginner', 'intermediate', 'advanced'].includes(payload.level) ? payload.level : 'intermediate';
     const levelGuide = {
@@ -96,7 +97,7 @@ async function explain(payload) {
       best_line_before_move: clean(payload.pv_san, 160),
       opponent_reply_line_after_played_move: clean(payload.opponent_reply_pv_san, 220)
     };
-    const task = ['coach','strategy'].includes(payload.task) ? payload.task : 'explain';
+    task = ['coach','strategy'].includes(payload.task) ? payload.task : 'explain';
     const sharedFacts = 'بيانات الوضعية والمحرك: '+JSON.stringify(facts);
     if (task === 'coach') {
       prompt = [
