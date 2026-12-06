@@ -607,8 +607,10 @@ function getEngineSettings(){
  const threadChoice=Number(document.getElementById('engineThreads')?.value||0);
  const hashChoice=Number(document.getElementById('engineHash')?.value||0);
  const threads=threadChoice||Math.max(1,Math.min(4,cores-1,memory<=4?2:4));
- const hashMb=hashChoice||(memory<=2?32:memory<=4?64:memory<=8?128:256);
- return {threads:Math.max(1,Math.min(4,threads)),hashMb:Math.max(16,Math.min(512,hashMb)),baseDepth:Number(document.getElementById('engineBaseDepth')?.value||12),refineDepth:Number(document.getElementById('engineRefineDepth')?.value||16)};
+ const memoryCap=memory<=2?64:memory<=4?128:memory<=8?256:512;
+ const autoHash=memory<=2?32:memory<=4?64:memory<=8?128:256;
+ const hashMb=Math.min(memoryCap,hashChoice||autoHash);
+ return {threads:Math.max(1,Math.min(4,threads)),hashMb:Math.max(16,hashMb),baseDepth:Number(document.getElementById('engineBaseDepth')?.value||12),refineDepth:Number(document.getElementById('engineRefineDepth')?.value||16)};
 }
 function updateEngineSettingsNote(){
  const native=!!window.Capacitor?.Plugins?.KashaffBackground;
