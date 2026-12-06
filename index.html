@@ -324,7 +324,7 @@ main{padding-bottom:calc(18px + env(safe-area-inset-bottom,0px))}
     <p class="note" id="coachPrompt">أدخل النقلة التي تراها الأفضل بصيغة SAN مثل Nf3 أو e4، وسأقيّم محاولتك بعد حساب المحرك.</p>
     <label for="coachMoveInput" class="ai-settings-note">نقلتك المقترحة</label>
     <input id="coachMoveInput" type="text" inputmode="text" autocomplete="off" autocapitalize="off" spellcheck="false" placeholder="مثال: Nf3" dir="ltr" style="width:100%;padding:12px;margin:7px 0;border-radius:9px;background:#0c1625;color:var(--text);border:1px solid #40536d;font:inherit;text-align:left">
-    <div style="display:flex;gap:8px;flex-wrap:wrap"><button class="primary" id="coachSubmit" type="button">قيّم إجابتي</button><button id="coachHint" type="button">💡 أعطني تلميحًا</button></div>
+    <div style="display:flex;gap:8px;flex-wrap:wrap"><button class="primary" id="coachSubmit" type="button">قيّم إجابتي</button><button id="coachHint" type="button">💡 أعطني تلميحًا</button><button id="coachReveal" type="button" hidden>اعرض الحل والخط</button></div>
    </div>
    <button class="primary" id="strategyAnalysis" type="button">♟ حلّل الخطة الاستراتيجية</button>
    <div class="ai-explanation" id="strategyResult" aria-live="polite">سيعرض هنا تحليل المركز والخطط والقطع والمربعات الضعيفة.</div>
@@ -1172,14 +1172,23 @@ async function runAiTask(task,payload,target,button){
   guard();
  }catch(error){target.textContent=error.message||'تعذّر بدء المهمة.';aiRequestBusy=false;button.disabled=false}
 }
-let coachFen=null,coachTurn=null;
+let coachFen=null,coachTurn=null,coachAttempts=0,coachBestMove='',coachBestLine='',coachSolved=false,coachLastCandidate='',coachLastLoss=0;
+const coachRevealButton=document.getElementById('coachReveal');
+coachRevealButton.addEventListener('click',()=>{
+ if(!coachBestMove)return;
+ document.getElementById('coachResult').textContent='أفضل نقلة: '+coachBestMove+(coachBestLine?'\nالخط المقترح: '+coachBestLine:'');
+ coachRevealButton.hidden=true;
+});
 document.getElementById('coachStart').addEventListener('click',()=>{
  if(!history.length){document.getElementById('coachResult').textContent='حمّل مباراة PGN أولًا.';return}
- coachFen=game.fen();coachTurn=game.turn();
+ coachFen=game.fen();coachTurn=game.turn();coachAttempts=0;coachBestMove='';coachBestLine='';coachSolved=false;coachLastCandidate='';coachLastLoss=0;
  document.getElementById('coachPanel').hidden=false;
  document.getElementById('coachMoveInput').value='';
- document.getElementById('coachPrompt').textContent='الدور الآن على '+(coachTurn==='w'?'الأبيض':'الأسود')+'. ابحث عن أفضل نقلة في هذه الوضعية وأدخلها بصيغة SAN. لن أظهر الحل قبل إجابتك.';
- document.getElementById('coachResult').textContent='التمرين جاهز. فكّر في التهديدات والقطع غير المحمية قبل الإجابة.';
+ document.getElementById('coachMoveInput').disabled=false;
+ document.getElementById('coachSubmit').disabled=false;
+ coachRevealButton.hidden=true;
+ document.getElementById('coachPrompt').textContent='الدور الآن على '+(coachTurn==='w'?'الأبيض':'الأسود')+'. ابحث عن أفضل نقلة في هذه الوضعية وأدخلها بصيغة SAN. لديك ثلاث محاولات قبل إظهار الحل.';
+ document.getElementById('coachResult').textContent='التمرين جاهز. فكّر في تهديد الخصم والقطع غير المحمية والكشوف والأخذ.';
  document.getElementById('coachMoveInput').focus();
 });
 document.getElementById('coachHint').addEventListener('click',async()=>{
@@ -1191,7 +1200,7 @@ document.getElementById('coachHint').addEventListener('click',async()=>{
   await bootStockfish();
   const depth=Math.min(16,Math.max(12,getEngineSettings().baseDepth));
   const best=await uciSearch(coachFen,depth,240000);
-  const payload={fen_before:coachFen,fen_after:coachFen,move_number:Math.ceil(cursor/2),selected_move_number:cursor,side:coachTurn==='w'?'الأبيض':'الأسود',best_move:sanFromUci(coachFen,best.bestmove),best_line:pvToSan(coachFen,best.pv),score_cp:best.score,depth,level:document.getElementById('aiLevel').value};
+  const payload={fen_before:coachFen,fen_after:coachFen,move_number:Math.ceil(cursor/2),selected_move_number:cursor,side:coachTurn==='w'?'الأبيض':'الأسود',best_move:sanFromUci(coachFen,best.bestmove),best_line:pvToSan(coachFen,best.pv),candidate_move:coachLastCandidate,candidate_loss_cp:coachLastLoss,attempt_count:coachAttempts,score_cp:best.score,depth,level:document.getElementById('aiLevel').value};
   analysisBusy=false;
   runAiTask('hint',payload,output,button);
  }catch(error){output.textContent=error.message||'تعذّر إنشاء التلميح.';button.disabled=false}
@@ -1200,6 +1209,8 @@ document.getElementById('coachHint').addEventListener('click',async()=>{
 document.getElementById('coachSubmit').addEventListener('click',async()=>{
  const output=document.getElementById('coachResult'),button=document.getElementById('coachSubmit');
  if(!coachFen){output.textContent='اضغط «اختبرني» أولًا لبدء تمرين جديد.';return}
+ if(coachSolved){output.textContent='أكملت هذا التمرين بالفعل. ابدأ تمرينًا جديدًا لوضعية أخرى.';return}
+ if(coachAttempts>=3){output.textContent='انتهت المحاولات الثلاث. يمكنك الآن إظهار الحل.';coachRevealButton.hidden=false;return}
  if(analysisBusy||aiRequestBusy)return;
  const text=document.getElementById('coachMoveInput').value.trim();
  if(!text){output.textContent='أدخل نقلة أولًا، مثل Nf3 أو e4.';return}
@@ -1214,9 +1225,29 @@ document.getElementById('coachSubmit').addEventListener('click',async()=>{
   const whiteBest=bestEval.score*(coachTurn==='w'?1:-1);
   const whiteCandidate=candidateEval.score*(attempt.turn()==='w'?1:-1);
   const loss=Math.max(0,Math.round(coachTurn==='w'?whiteBest-whiteCandidate:whiteCandidate-whiteBest));
-  const payload={fen_before:coachFen,fen_after:attempt.fen(),side:coachTurn==='w'?'الأبيض':'الأسود',played_move:move.san,candidate_move:move.san,candidate_loss_cp:loss,best_move:sanFromUci(coachFen,bestEval.bestmove),best_line:pvToSan(coachFen,bestEval.pv),score_cp:bestEval.score,depth,level:document.getElementById('aiLevel').value};
+  coachBestMove=sanFromUci(coachFen,bestEval.bestmove);
+  coachBestLine=pvToSan(coachFen,bestEval.pv);
+  coachLastCandidate=move.san;coachLastLoss=loss;coachAttempts++;
+  const payload={fen_before:coachFen,fen_after:attempt.fen(),side:coachTurn==='w'?'الأبيض':'الأسود',played_move:move.san,candidate_move:move.san,candidate_loss_cp:loss,best_move:coachBestMove,best_line:coachBestLine,attempt_count:coachAttempts,score_cp:bestEval.score,depth,level:document.getElementById('aiLevel').value};
   analysisBusy=false;
-  runAiTask('coach',payload,output,button);
+  if(loss<=45){
+   coachSolved=true;
+   document.getElementById('coachPrompt').textContent='أحسنت! وجدت نقلة قوية في هذه الوضعية.';
+   output.textContent='محاولة ناجحة. خسارة التقييم أقل من نصف بيدق تقريبًا، لذلك أقبلها كحل جيد. يمكنك إظهار أفضل خط إن أردت.';
+   document.getElementById('coachMoveInput').disabled=true;
+   button.disabled=true;
+   coachRevealButton.hidden=false;
+  }else{
+   const remaining=3-coachAttempts;
+   document.getElementById('coachPrompt').textContent='المحاولة '+coachAttempts+' من 3: النقلة تحتاج إلى تحسين. '+(remaining>0?'بقيت لك '+remaining+' محاولة.':'انتهت المحاولات؛ يمكنك إظهار الحل الآن.');
+   output.textContent='المحاولة ليست الأفضل بعد. إليك تلميحًا يساعدك على إعادة التفكير دون كشف النقلة.';
+   if(remaining===0){
+    document.getElementById('coachMoveInput').disabled=true;
+    button.disabled=true;
+    coachRevealButton.hidden=false;
+   }
+   runAiTask('hint',payload,output,button);
+  }
  }catch(error){output.textContent=error.message||'تعذّر تقييم المحاولة.'}
  finally{analysisBusy=false}
 });
