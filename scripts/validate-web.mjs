@@ -39,7 +39,7 @@ for (let i = 0; i < inlineScripts.length; i++) {
 }
 
 const worker = await readFile(new URL('../ai-worker.js', import.meta.url), 'utf8');
-for (const token of ["task === 'strategy'", 'السيطرة على المركز وبنية البيادق', 'نشاط القطع', 'سلامة الملك والضغط', 'فرص التضحية أو التكتيك']) {
+for (const token of ["task === 'strategy'", 'السيطرة على المركز وبنية البيادق', 'نشاط القطع', 'سلامة الملك والضغط', 'فرص التضحية أو التكتيك', 'coach_attempt_count', 'المحاولة الأولى', 'لا تكشف الحل في المحاولة الأولى']) {
   if (!worker.includes(token)) throw new Error('Strategic AI coaching requirement is missing: ' + token);
 }
 const workerCheck = spawnSync(process.execPath, ['--input-type=module', '--check'], { input: worker, encoding: 'utf8' });
