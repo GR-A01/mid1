@@ -1165,7 +1165,7 @@ document.getElementById('coachSubmit').addEventListener('click',async()=>{
   analysisBusy=false;
   runAiTask('coach',payload,output,button);
  }catch(error){output.textContent=error.message||'تعذّر تقييم المحاولة.'}
- finally{analysisBusy=false;button.disabled=false}
+ finally{analysisBusy=false}
 });
 document.getElementById('strategyAnalysis').addEventListener('click',async()=>{
  const button=document.getElementById('strategyAnalysis'),output=document.getElementById('strategyResult');
@@ -1181,7 +1181,7 @@ document.getElementById('strategyAnalysis').addEventListener('click',async()=>{
   analysisBusy=false;
   runAiTask('strategy',payload,output,button);
  }catch(error){output.textContent=error.message||'تعذّر تحليل الخطة الاستراتيجية.'}
- finally{analysisBusy=false;button.disabled=false}
+ finally{analysisBusy=false}
 });
 document.getElementById('coachMoveInput').addEventListener('keydown',event=>{if(event.key==='Enter')document.getElementById('coachSubmit').click()});
 
