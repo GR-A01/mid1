@@ -8,7 +8,7 @@ let initialization = null;
 // ~133-byte pointer file. GitHub's LFS media endpoint serves the real binary
 // with CORS enabled, so use it as a fallback.
 const FALLBACK_WASM_URL =
-  "https://media.githubusercontent.com/media/official-knightly/Berserk/main/wasm/browser/berserk_bg.wasm";
+  "https://media.githubusercontent.com/media/official-knightly/Berserk-web/main/engine/berserk_bg.wasm";
 const MIN_WASM_BYTES = 1024 * 1024;
 
 function looksLikeWasm(bytes) {
