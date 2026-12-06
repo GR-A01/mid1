@@ -264,6 +264,7 @@ main{padding-bottom:calc(18px + env(safe-area-inset-bottom,0px))}
  </div>
  <div class="eval-graph-box"><h3 class="section-title">📈 مخطط الأفضلية</h3><svg class="eval-graph" id="evalGraph" viewBox="0 0 600 120" preserveAspectRatio="none" role="img" aria-label="تغير تقييم المباراة عبر النقلات"><path class="eval-area" id="evalGraphArea" d=""/><polyline class="eval-line" id="evalGraphLine" points=""/><circle class="eval-current" id="evalGraphCurrent" cx="300" cy="60" r="5"/></svg><div class="eval-graph-legend"><span>أفضلية الأسود</span><span>متوازن</span><span>أفضلية الأبيض</span></div><p class="note" id="evalGraphNote">سيظهر الرسم بعد تحليل المباراة بواسطة Stockfish.</p></div>
  <h2 class="section-title">⚙️ تحليل المحرك</h2>
+ <div class="analysis-box" id="stockfishDeviceBox"><label for="engineDeviceMode" class="ai-settings-note">جهاز تشغيل محرك تحليل المباريات</label><select id="engineDeviceMode" style="width:100%;margin:7px 0;padding:11px;border-radius:10px;background:#0c1625;color:var(--text);border:1px solid #40536d;font:inherit"><option value="cpu" selected>CPU — محرك Stockfish الحالي (WebAssembly)</option><option value="gpu" disabled>GPU — غير مدعوم في إصدار Stockfish الحالي</option></select><p class="note">هذا الإعداد مستقل عن GPU/CPU الخاص بنموذج Qwen. تسريع Stockfish بواسطة GPU غير متاح في نسخة المحرك المدمجة حاليًا.</p></div>
  <div class="analysis-box"><button class="primary" id="analyze">تحليل المباراة بمحرك Stockfish</button><div class="status" id="engineStatus">المحرك غير محمّل. يتطلب الاتصال بالإنترنت عند أول تشغيل.</div><div class="progress"><span id="progressBar"></span></div><div class="analysis-result" id="analysisResult">حمّل مباراة PGN ثم ابدأ التحليل.</div></div>
  <div class="top-moves-box" id="topMovesBox"><h3 class="section-title">♟ أفضل 3 نقلات من Stockfish</h3><p class="ai-settings-note">حلّل الوضعية الحالية عند الطلب لعرض أفضل ثلاثة اختيارات وتقييم كل منها. اختر «عرض السهم» لرؤية مسار النقلة على الرقعة.</p><button class="primary" id="analyzeTopMoves" type="button">احسب أفضل 3 نقلات</button><div class="analysis-result" id="topMovesResult" aria-live="polite">انتقل إلى الوضعية التي تريد تحليلها، ثم اطلب أفضل 3 نقلات.</div></div>
  <div class="analysis-box" id="deepReviewBox">
@@ -715,10 +716,28 @@ function sanFromUci(fen,uci){
  if(!uci||uci==='(none)'||uci==='0000')return '—';
  try{const g=new Chess(fen);const m=g.move({from:uci.slice(0,2),to:uci.slice(2,4),promotion:uci.length>4?uci[4]:'q'});return m?m.san:uci}catch(e){return uci}
 }
+async function startNativeAnalysisService(){
+ try{
+  const plugin=window.Capacitor?.Plugins?.KashaffBackground;
+  if(plugin?.start)await plugin.start({title:'KASHAFF — تحليل مباراة',text:'Stockfish يعمل في الخلفية'});
+ }catch(error){console.warn('تعذر تشغيل خدمة التحليل الأمامية:',error)}
+}
+async function updateNativeAnalysisService(text,progress){
+ try{
+  const plugin=window.Capacitor?.Plugins?.KashaffBackground;
+  if(plugin?.update)await plugin.update({text:String(text||'Stockfish يحلل المباراة'),progress:Math.max(0,Math.min(100,Number(progress)||0))});
+ }catch(error){}
+}
+async function stopNativeAnalysisService(){
+ try{
+  const plugin=window.Capacitor?.Plugins?.KashaffBackground;
+  if(plugin?.stop)await plugin.stop();
+ }catch(error){}
+}
 async function analyzeGame(){
  if(analysisBusy)return;
  if(!history.length){engineStatus('حمّل مباراة PGN أولًا حتى يتم تحليلها.');return}
- analysisBusy=true;const btn=document.getElementById('analyze');btn.disabled=true;document.getElementById('analysisResult').textContent='جارٍ تجهيز المباراة...';setProgress(0,history.length+1);
+ analysisBusy=true;const btn=document.getElementById('analyze');btn.disabled=true;document.getElementById('analysisResult').textContent='جارٍ تجهيز المباراة...';setProgress(0,history.length+1);await startNativeAnalysisService();
  try{
   engineStatus('جارٍ تحميل Stockfish 19 Lite...');await bootStockfish();
   const replay=new Chess(initialPositionFen),fens=[replay.fen()];
@@ -752,7 +771,7 @@ async function analyzeGame(){
   for(let i=0;i<fens.length;i++){
    evals.push(await uciSearch(fens[i],12));
    setProgress(i+1,fens.length);
-   engineStatus('المرحلة 1/2: تحليل سريع '+(i+1)+' من '+fens.length+' — عمق 12');
+   engineStatus('المرحلة 1/2: تحليل سريع '+(i+1)+' من '+fens.length+' — عمق 12');updateNativeAnalysisService('تحليل '+(i+1)+' من '+fens.length,Math.round((i+1)/fens.length*100));
   }
   let rows=buildRows();
   // Stage 2: refine clear mistakes and blunders at depth 16.
@@ -768,7 +787,7 @@ async function analyzeGame(){
   const depth12=rows.filter(r=>r.depth===12).length,depth16=rows.filter(r=>r.depth===16).length;
   engineStatus('اكتمل التحليل — '+depth12+' نقلة بعمق 12، و'+depth16+' نقلة بعمق 16.');
  }catch(err){engineStatus(err.message||'حدث خطأ أثناء التحليل.');document.getElementById('analysisResult').textContent='لم يكتمل التحليل. يمكنك إعادة المحاولة بعد التأكد من الاتصال بالإنترنت.'}
- finally{analysisBusy=false;btn.disabled=false}
+ finally{analysisBusy=false;btn.disabled=false;await stopNativeAnalysisService()}
 }
 
 async function reanalyzeCurrentMove(){
