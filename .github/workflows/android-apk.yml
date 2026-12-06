@@ -72,8 +72,26 @@ jobs:
           mkdir -p "$HOME/.android"
           base64 --decode scripts/kashaff-debug-keystore.b64 > "$HOME/.android/debug.keystore"
           chmod 600 "$HOME/.android/debug.keystore"
+      - name: Configure resilient Maven Central mirror
+        run: |
+          mkdir -p "$HOME/.gradle"
+          cat > "$HOME/.gradle/init.gradle" <<'GRADLE'
+          allprojects {
+            buildscript.repositories {
+              maven { url 'https://maven-central.storage-download.googleapis.com/maven2' }
+            }
+            repositories {
+              maven { url 'https://maven-central.storage-download.googleapis.com/maven2' }
+            }
+          }
+          settingsEvaluated { settings ->
+            settings.pluginManagement.repositories {
+              maven { url 'https://maven-central.storage-download.googleapis.com/maven2' }
+            }
+          }
+          GRADLE
       - name: Build debug APK
-        run: cd android && chmod +x gradlew && ./gradlew assembleDebug
+        run: cd android && chmod +x gradlew && ./gradlew assembleDebug --no-daemon --max-workers=2 --retry 3
       - name: Upload APK
         uses: actions/upload-artifact@v4
         with:
