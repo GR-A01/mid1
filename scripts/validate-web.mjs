@@ -22,8 +22,16 @@ if (missingLabelTargets.length) throw new Error('Labels reference missing ids: '
 const missingScriptTargets = [...html.matchAll(/getElementById\(["']([^"']+)["']\)/g)]
   .map(match => match[1]).filter(id => !idSet.has(id));
 if (missingScriptTargets.length) throw new Error('JavaScript references missing ids: ' + [...new Set(missingScriptTargets)].join(', '));
-if (!html.includes('id="aiDeviceMode"') || !html.includes('id="explainMove"') || !html.includes('id="stopAiModel"') || !html.includes('id="kashaffOtaCheck"') || !html.includes('id="kashaffOtaStatus"') || !html.includes('id="settingsToggle"') || !html.includes('id="settingsMenu"') || !html.includes('id="engineDeviceMode"') || !html.includes('id="stopGameAnalysis"') || !html.includes('id="engineCompareBox"') || !html.includes('id="engineThreads"') || !html.includes('id="coachStart"') || !html.includes('id="coachHint"') || !html.includes('id="strategyAnalysis"')) {
+if (!html.includes('id="aiDeviceMode"') || !html.includes('id="explainMove"') || !html.includes('id="stopAiModel"') || !html.includes('id="kashaffOtaCheck"') || !html.includes('id="kashaffOtaStatus"') || !html.includes('id="settingsToggle"') || !html.includes('id="settingsMenu"') || !html.includes('id="engineDeviceMode"') || !html.includes('id="stopGameAnalysis"') || !html.includes('id="engineCompareBox"') || !html.includes('id="engineThreads"') || !html.includes('id="engineHash"') || !html.includes('id="engineBaseDepth"') || !html.includes('id="engineRefineDepth"') || !html.includes('id="coachStart"') || !html.includes('id="coachHint"') || !html.includes('id="strategyAnalysis"')) {
   throw new Error('Required AI, engine-device, background-analysis, or settings controls are missing from the page.');
+}
+
+const nativePatch = await readFile(new URL('./patch-native-stockfish.mjs', import.meta.url), 'utf8');
+for (const token of ['setoption name Threads value', 'setoption name Hash value', 'getInt("threads",1)', 'getInt("hashMb",64)']) {
+  if (!nativePatch.includes(token)) throw new Error('Native engine resource setting is not wired: ' + token);
+}
+for (const token of ['function getEngineSettings()', 'engineCfg.baseDepth', 'engineCfg.refineDepth', 'cfg.threads', 'cfg.hashMb', 'function updateEngineSettingsNote()']) {
+  if (!html.includes(token)) throw new Error('Advanced engine setting is not connected: ' + token);
 }
 
 for (let i = 0; i < inlineScripts.length; i++) {
