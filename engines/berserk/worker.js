@@ -149,7 +149,7 @@ self.addEventListener("message", async function (event) {
     engine.take_output();
     engine.set_position(message.fen);
     const infoLines = [];
-    engine.go_movetime(message.milliseconds, message.multiPV, function (line) {
+    engine.go_uci(Math.max(1, Math.min(30, Math.round(Number(message.depth) || 12))), 0, message.multiPV, function (line) {
       const value = String(line);
       if (value.indexOf("info ") === 0) {
         infoLines.push(value);
