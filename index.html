@@ -751,6 +751,83 @@ function uciMultiPvSearch(fen,depth,timeoutMs=180000){
   const fail=job.reject;job.reject=err=>{clearTimeout(job.timer);sfWorker.postMessage("setoption name MultiPV value 1");fail(err)};
  });
 }
+
+let berserkWorker=null,berserkReady=false,berserkInitPromise=null,berserkSequence=0,berserkPending=new Map();
+const BERSERK_WASM_URL='https://media.githubusercontent.com/media/official-knightly/Berserk/main/wasm/browser/berserk_bg.wasm';
+function ensureBerserk(){
+ if(berserkReady)return Promise.resolve();
+ if(berserkInitPromise)return berserkInitPromise;
+ berserkInitPromise=new Promise((resolve,reject)=>{
+  try{
+   berserkWorker=new Worker(new URL('./engines/berserk/worker.js',document.baseURI),{type:'module'});
+   const timeout=setTimeout(()=>{reject(new Error('انتهت مهلة تنزيل وتهيئة Berserk. تحقق من الاتصال ثم أعد المحاولة.'));berserkInitPromise=null;},240000);
+   berserkWorker.onmessage=event=>{
+    const msg=event.data||{};
+    if(msg.type==='progress'){
+     const loaded=(Number(msg.loaded)||0)/1048576,total=(Number(msg.total)||0)/1048576;
+     document.getElementById('engineCompareResult').textContent='جارٍ تنزيل محرك Berserk: '+loaded.toFixed(1)+' MB'+(total?' من '+total.toFixed(1)+' MB':'');
+    }else if(msg.type==='ready'){
+     clearTimeout(timeout);berserkReady=true;resolve();
+    }else if(msg.type==='init-error'){
+     clearTimeout(timeout);berserkInitPromise=null;reject(new Error(msg.error||'تعذّر تهيئة Berserk.'));
+    }else if(msg.type==='result'||msg.type==='search-error'){
+     const pending=berserkPending.get(msg.id);if(!pending)return;berserkPending.delete(msg.id);
+     if(msg.type==='search-error')pending.reject(new Error(msg.error||'فشل بحث Berserk.'));else pending.resolve(msg);
+    }
+   };
+   berserkWorker.onerror=event=>{clearTimeout(timeout);berserkInitPromise=null;reject(new Error(event.message||'تعطّل عامل Berserk.'))};
+   berserkWorker.postMessage({type:'init',wasmUrl:BERSERK_WASM_URL});
+  }catch(error){berserkInitPromise=null;reject(error)}
+ });
+ return berserkInitPromise;
+}
+async function berserkSearch(fen,depth,multiPV=3){
+ await ensureBerserk();
+ const id=++berserkSequence;
+ return new Promise((resolve,reject)=>{
+  berserkPending.set(id,{resolve,reject});
+  const milliseconds=Math.max(1000,Math.min(10000,depth*220));
+  berserkWorker.postMessage({type:'search',id,fen,milliseconds,multiPV});
+ });
+}
+function scoreText(cp,turn){
+ const white=(Number(cp)||0)*(turn==='w'?1:-1);
+ return (white>0?'+':'')+(white/100).toFixed(2);
+}
+function safeEngineText(value){return String(value||'').replace(/[&<>"]/g,ch=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;'}[ch]))}
+function engineCard(name,result,fen,kind){
+ const turn=fen.split(' ')[1]||'w';
+ const score=kind==='berserk'?result.scoreCp:result.score;
+ const best=kind==='berserk'?result.bestmove:result.bestmove;
+ const bestSan=sanFromUci(fen,best);
+ const depth=Number(result.depth)||0;
+ let candidates=[];
+ if(kind==='berserk')candidates=(result.candidates||[]).slice(0,3).map(c=>({score:c.scoreCp,uci:c.uci,pv:(c.pv||[]).join(' ')}));
+ else candidates=(result.variationList||[]).slice(0,3).map(v=>({score:v.score,uci:(v.pv||'').split(/\s+/)[0],pv:v.pv}));
+ const lines=candidates.map((c,i)=>'<div class="eval-row"><span>'+(i+1)+'. '+safeEngineText(sanFromUci(fen,c.uci))+' — '+safeEngineText(pvToSan(fen,c.pv))+'</span><b>'+scoreText(c.score,turn)+'</b></div>').join('');
+ return '<div class="engine-compare-card"><h4>'+name+'</h4><div class="eval-row"><span>أفضل نقلة: <b>'+safeEngineText(bestSan)+'</b></span><b>'+scoreText(score,turn)+'</b></div><small class="muted">عمق '+depth+'</small>'+lines+'</div>';
+}
+async function compareCurrentEngines(){
+ if(analysisBusy)return;
+ const output=document.getElementById('engineCompareResult'),button=document.getElementById('compareEngines');
+ const mode=document.getElementById('engineCompareMode').value,depth=Number(document.getElementById('engineCompareDepth').value),fen=game.fen();
+ if(!history.length){output.textContent='حمّل مباراة PGN أولًا.';return}
+ analysisBusy=true;button.disabled=true;output.textContent='جارٍ تجهيز المحركات للمقارنة...';
+ try{
+  const cards=[];
+  if(mode==='stockfish'||mode==='both'){
+   output.textContent='Stockfish يحلل الوضعية...';await bootStockfish();
+   const sf=await uciMultiPvSearch(fen,depth,240000);cards.push(engineCard('Stockfish 19 Lite',sf,fen,'stockfish'));
+  }
+  if(mode==='berserk'||mode==='both'){
+   output.textContent='جارٍ تحميل/تشغيل Berserk. قد يستغرق التنزيل الأول نحو 64.5 MB...';
+   const bk=await berserkSearch(fen,depth,3);cards.push(engineCard('Berserk NNUE',bk,fen,'berserk'));
+  }
+  output.innerHTML=cards.join('')+'<p class="note">التقييمات من محركين مستقلين؛ اختلافها طبيعي بسبب اختلاف الشبكة وطريقة البحث والوقت المتاح.</p>';
+ }catch(error){output.textContent=error.message||'تعذرت مقارنة المحركات.'}
+ finally{analysisBusy=false;button.disabled=false}
+}
+document.getElementById('compareEngines').addEventListener('click',compareCurrentEngines);
 function classifyLoss(loss){
  if(loss<=15)return 'أفضل نقلة';
  if(loss<=40)return 'جيدة';
