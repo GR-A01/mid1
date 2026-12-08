@@ -539,7 +539,7 @@ function updateReviewPanel(){
  document.getElementById('showBest').classList.toggle('active',showBestArrow);
  document.getElementById('showBest').textContent=showBestArrow?'↗ أفضل نقلة ظاهرة':'↗ أفضل نقلة';
  document.getElementById('showHint').disabled=!history.length;
- document.getElementById('showBest').disabled=!best;
+ document.getElementById('showBest').disabled=!history.length;
  document.getElementById('retryMove').disabled=cursor===0;
  updateMoveFilterUI();
 }
