@@ -1,0 +1,3 @@
+KASHAFF APK build request
+Source: feature/interactive-ai-coach
+Purpose: explicit user-authorized APK build trigger.
