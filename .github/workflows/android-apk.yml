@@ -42,6 +42,19 @@ jobs:
         run: npm run build:web
       - name: Validate web sources and packaged assets
         run: npm run validate:web
+      - name: Generate integrity-checked OTA manifest
+        run: node scripts/generate-ota-manifest.mjs
+      - name: Publish OTA manifest to feature branch
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          git config user.name "github-actions[bot]"
+          git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
+          git add ota-manifest.json
+          if ! git diff --cached --quiet; then
+            git commit -m "Publish KASHAFF in-app update manifest"
+            git push origin HEAD:feature/interactive-ai-coach
+          fi
       - name: Check Android patch script syntax
         run: node --check scripts/patch-native-stockfish.mjs
       - name: Generate Android project
