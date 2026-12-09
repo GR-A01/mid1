@@ -1,14 +1,11 @@
 name: Build KASHAFF Android APK
-# Trigger updated packaging and Stockfish fixes
 
 concurrency:
   group: kashaff-android-apk
   cancel-in-progress: true
 
 on:
-  # Manual build remains available.
   workflow_dispatch:
-  # Dedicated trigger branch: ordinary source edits do not build APKs.
   push:
     branches:
       - automation/apk-build-trigger
@@ -108,35 +105,7 @@ jobs:
       - name: Verify APK contains executable native Stockfish
         run: |
           APK=android/app/build/outputs/apk/debug/app-debug.apk
-          unzip -l "$APK" | grep -E 'lib/arm64-v8a/libstockfish\\.so
-        with:
-          name: KASHAFF-android-debug
-          path: android/app/build/outputs/apk/debug/app-debug.apk
-          if-no-files-found: error
-          retention-days: 14
-
-      - name: Publish public APK release
-        uses: softprops/action-gh-release@v2
-        with:
-          tag_name: kashaff-build-${{ github.run_number }}
-          name: KASHAFF build ${{ github.run_number }}
-          prerelease: true
-          make_latest: false
-          generate_release_notes: false
-          files: android/app/build/outputs/apk/debug/app-debug.apk
-
-      - name: Upload dependency audit report
-        if: always()
-        run: npm audit --json > npm-audit-final.json || true
-      - name: Preserve dependency audit report
-        if: always()
-        uses: actions/upload-artifact@v4
-        with:
-          name: KASHAFF-dependency-audit
-          path: npm-audit-final.json
-          if-no-files-found: warn
-          retention-days: 14
-
+          unzip -l "$APK" | grep -E 'lib/arm64-v8a/libstockfish\.so$'
           unzip -p "$APK" lib/arm64-v8a/libstockfish.so > /tmp/libstockfish.so
           file /tmp/libstockfish.so
           readelf -h /tmp/libstockfish.so | grep -E 'Class:|Machine:'
@@ -147,7 +116,6 @@ jobs:
           path: android/app/build/outputs/apk/debug/app-debug.apk
           if-no-files-found: error
           retention-days: 14
-
       - name: Publish public APK release
         uses: softprops/action-gh-release@v2
         with:
@@ -157,7 +125,6 @@ jobs:
           make_latest: false
           generate_release_notes: false
           files: android/app/build/outputs/apk/debug/app-debug.apk
-
       - name: Upload dependency audit report
         if: always()
         run: npm audit --json > npm-audit-final.json || true
