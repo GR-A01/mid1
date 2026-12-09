@@ -5,22 +5,15 @@ concurrency:
   cancel-in-progress: true
 
 on:
+  # Manual build remains available.
   workflow_dispatch:
+  # Dedicated trigger branch: ordinary source edits do not build APKs.
   push:
-    paths:
-      - 'index.html'
-      - 'ai-worker.js'
-      - 'sw.js'
-      - 'manifest.json'
-      - 'pieces/**'
-      - 'engines/**'
-      - 'package.json'
-      - 'capacitor.config.json'
-      - 'scripts/**'
-      - '.github/workflows/android-apk.yml'
+    branches:
+      - automation/apk-build-trigger
 
 permissions:
-  contents: read
+  contents: write
 
 jobs:
   build:
@@ -28,6 +21,8 @@ jobs:
     steps:
       - name: Checkout source
         uses: actions/checkout@v5
+        with:
+          ref: ${{ github.event_name == 'push' && 'feature/interactive-ai-coach' || github.ref }}
       - name: Set up Node.js
         uses: actions/setup-node@v5
         with:
@@ -47,6 +42,19 @@ jobs:
         run: npm run build:web
       - name: Validate web sources and packaged assets
         run: npm run validate:web
+      - name: Generate integrity-checked OTA manifest
+        run: node scripts/generate-ota-manifest.mjs
+      - name: Publish OTA manifest to feature branch
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          git config user.name "github-actions[bot]"
+          git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
+          git add ota-manifest.json
+          if ! git diff --cached --quiet; then
+            git commit -m "Publish KASHAFF in-app update manifest"
+            git push origin HEAD:feature/interactive-ai-coach
+          fi
       - name: Check Android patch script syntax
         run: node --check scripts/patch-native-stockfish.mjs
       - name: Generate Android project
@@ -65,6 +73,9 @@ jobs:
           cp stockfish "$GITHUB_WORKSPACE/android/app/src/main/jniLibs/arm64-v8a/libstockfish.so"
           chmod 755 "$GITHUB_WORKSPACE/android/app/src/main/jniLibs/arm64-v8a/libstockfish.so"
       - name: Add native Stockfish foreground analysis service
+        env:
+          KASHAFF_VERSION_CODE: ${{ github.run_number }}
+          KASHAFF_VERSION_NAME: 1.0.${{ github.run_number }}
         run: npm run android:patch
       - name: Sync Android project
         run: npx cap sync android
@@ -93,6 +104,41 @@ jobs:
           GRADLE
       - name: Build debug APK
         run: cd android && chmod +x gradlew && ./gradlew assembleDebug --no-daemon --max-workers=2
+      - name: Verify APK contains executable native Stockfish
+        run: |
+          APK=android/app/build/outputs/apk/debug/app-debug.apk
+          unzip -l "$APK" | grep -E 'lib/arm64-v8a/libstockfish\\.so
+        with:
+          name: KASHAFF-android-debug
+          path: android/app/build/outputs/apk/debug/app-debug.apk
+          if-no-files-found: error
+          retention-days: 14
+
+      - name: Publish public APK release
+        uses: softprops/action-gh-release@v2
+        with:
+          tag_name: kashaff-build-${{ github.run_number }}
+          name: KASHAFF build ${{ github.run_number }}
+          prerelease: true
+          make_latest: false
+          generate_release_notes: false
+          files: android/app/build/outputs/apk/debug/app-debug.apk
+
+      - name: Upload dependency audit report
+        if: always()
+        run: npm audit --json > npm-audit-final.json || true
+      - name: Preserve dependency audit report
+        if: always()
+        uses: actions/upload-artifact@v4
+        with:
+          name: KASHAFF-dependency-audit
+          path: npm-audit-final.json
+          if-no-files-found: warn
+          retention-days: 14
+
+          unzip -p "$APK" lib/arm64-v8a/libstockfish.so > /tmp/libstockfish.so
+          file /tmp/libstockfish.so
+          readelf -h /tmp/libstockfish.so | grep -E 'Class:|Machine:'
       - name: Upload APK
         uses: actions/upload-artifact@v4
         with:
@@ -100,6 +146,16 @@ jobs:
           path: android/app/build/outputs/apk/debug/app-debug.apk
           if-no-files-found: error
           retention-days: 14
+
+      - name: Publish public APK release
+        uses: softprops/action-gh-release@v2
+        with:
+          tag_name: kashaff-build-${{ github.run_number }}
+          name: KASHAFF build ${{ github.run_number }}
+          prerelease: true
+          make_latest: false
+          generate_release_notes: false
+          files: android/app/build/outputs/apk/debug/app-debug.apk
 
       - name: Upload dependency audit report
         if: always()

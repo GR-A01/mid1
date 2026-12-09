@@ -226,13 +226,26 @@ main{padding-bottom:calc(18px + env(safe-area-inset-bottom,0px))}
 #engineCompareResult .engine-compare-card{padding:10px;margin:8px 0;border:1px solid #4b5142;border-radius:8px;background:#292720}
 #engineCompareResult .engine-compare-card h4{margin:0 0 6px}
 @media(max-width:420px){.engine-settings-grid{grid-template-columns:1fr 1fr;gap:7px}.engine-settings-grid select{font-size:12px;padding:8px}}
+
+.eval-top,.eval-bottom{display:none}
+/* Chess.com-inspired evaluation bar and simultaneous top-three arrows */
+.eval-column{width:34px;flex-basis:34px;gap:4px;font-variant-numeric:tabular-nums}
+.eval-track{width:24px;min-height:180px;border:1px solid #6c6a63;border-radius:3px;background:#312f2b;box-shadow:none}
+.eval-black-fill{background:#312f2b;transition:height .22s ease}
+.eval-white-fill{background:#f0eee8;transition:height .22s ease}
+.eval-score{position:absolute;z-index:2;left:50%;top:50%;transform:translate(-50%,-50%);min-width:29px;padding:3px 2px;border-radius:3px;background:#24231fe8;color:#fff;font:800 10px/1.2 ui-monospace,monospace;text-align:center;white-space:nowrap;text-shadow:0 1px 2px #000}
+.best-arrow{opacity:0;transition:opacity .15s}
+.best-arrow-line{fill:none;stroke-width:7;stroke-linecap:round;stroke-linejoin:round;filter:drop-shadow(0 1px 2px #0009)}
+.best-arrow-line.arrow-one{stroke:#22c55e}.best-arrow-line.arrow-two{stroke:#3b82f6}.best-arrow-line.arrow-three{stroke:#f59e0b}
+@media(max-width:900px){.eval-column{width:29px;flex-basis:29px}.eval-track{width:20px;min-height:140px}.eval-score{font-size:9px;min-width:26px}}
+
 </style>
 </head>
 <body>
 <header><div class="brand"><div class="logo">♞</div><div><h1>KASHAFF</h1><p>مساحة تحليل مباريات الشطرنج</p></div></div><div class="settings-area"><span class="muted" style="font-size:12px">نسخة تجريبية</span><button id="settingsToggle" type="button" aria-label="الإعدادات" aria-expanded="false" aria-controls="settingsMenu" title="الإعدادات">⚙</button><div id="settingsMenu" role="menu" aria-label="قائمة الإعدادات"><h3>إعدادات KASHAFF</h3><button id="settingsUpdatesToggle" type="button" role="menuitem">⟳ التحديثات</button><div id="kashaffOtaPanel"><button id="kashaffOtaCheck" type="button">التحقق من التحديثات</button><span id="kashaffOtaStatus" role="status" aria-live="polite">اضغط للتحقق من وجود إصدار جديد.</span></div><button id="settingsMenuClose" class="settings-close" type="button">إغلاق</button></div></div></header>
 <main>
 <section class="panel">
- <div class="review-banner"><span class="review-icon" aria-hidden="true">🐈</span><div class="review-copy"><strong>Game Review · مراجعة المباراة</strong><p id="reviewComment">حمّل مباراة PGN ثم ابدأ التحليل لاكتشاف النقلات القوية والأخطاء</p></div><span class="review-grade" id="reviewBadge">جاهز</span><button type="button" id="focusReviewToggle" class="focus-toggle" aria-pressed="false" title="إظهار قسم مراجعة المباراة فقط">⛶ وضع التركيز</button></div><div class="board-stage"><div class="eval-column" id="evalColumn" aria-label="شريط أفضلية الأبيض والأسود"><span class="eval-top" id="evalBlack">0.0</span><div class="eval-track"><div class="eval-black-fill" id="evalBlackFill"></div><div class="eval-white-fill" id="evalWhiteFill"></div></div><span class="eval-bottom" id="evalWhite">0.0</span></div><div class="board-wrap"><div id="board" class="board" aria-label="رقعة الشطرنج"><div class="square light" aria-label="a8"><span class="piece-fallback piece-red-fallback">♜</span></div><div class="square dark" aria-label="b8"><span class="piece-fallback piece-red-fallback">♞</span></div><div class="square light" aria-label="c8"><span class="piece-fallback piece-red-fallback">♝</span></div><div class="square dark" aria-label="d8"><span class="piece-fallback piece-red-fallback">♛</span></div><div class="square light" aria-label="e8"><span class="piece-fallback piece-red-fallback">♚</span></div><div class="square dark" aria-label="f8"><span class="piece-fallback piece-red-fallback">♝</span></div><div class="square light" aria-label="g8"><span class="piece-fallback piece-red-fallback">♞</span></div><div class="square dark" aria-label="h8"><span class="piece-fallback piece-red-fallback">♜</span></div><div class="square dark" aria-label="a7"><span class="piece-fallback piece-red-fallback">♟</span></div><div class="square light" aria-label="b7"><span class="piece-fallback piece-red-fallback">♟</span></div><div class="square dark" aria-label="c7"><span class="piece-fallback piece-red-fallback">♟</span></div><div class="square light" aria-label="d7"><span class="piece-fallback piece-red-fallback">♟</span></div><div class="square dark" aria-label="e7"><span class="piece-fallback piece-red-fallback">♟</span></div><div class="square light" aria-label="f7"><span class="piece-fallback piece-red-fallback">♟</span></div><div class="square dark" aria-label="g7"><span class="piece-fallback piece-red-fallback">♟</span></div><div class="square light" aria-label="h7"><span class="piece-fallback piece-red-fallback">♟</span></div><div class="square light" aria-label="a6"></div><div class="square dark" aria-label="b6"></div><div class="square light" aria-label="c6"></div><div class="square dark" aria-label="d6"></div><div class="square light" aria-label="e6"></div><div class="square dark" aria-label="f6"></div><div class="square light" aria-label="g6"></div><div class="square dark" aria-label="h6"></div><div class="square dark" aria-label="a5"></div><div class="square light" aria-label="b5"></div><div class="square dark" aria-label="c5"></div><div class="square light" aria-label="d5"></div><div class="square dark" aria-label="e5"></div><div class="square light" aria-label="f5"></div><div class="square dark" aria-label="g5"></div><div class="square light" aria-label="h5"></div><div class="square light" aria-label="a4"></div><div class="square dark" aria-label="b4"></div><div class="square light" aria-label="c4"></div><div class="square dark" aria-label="d4"></div><div class="square light" aria-label="e4"></div><div class="square dark" aria-label="f4"></div><div class="square light" aria-label="g4"></div><div class="square dark" aria-label="h4"></div><div class="square dark" aria-label="a3"></div><div class="square light" aria-label="b3"></div><div class="square dark" aria-label="c3"></div><div class="square light" aria-label="d3"></div><div class="square dark" aria-label="e3"></div><div class="square light" aria-label="f3"></div><div class="square dark" aria-label="g3"></div><div class="square light" aria-label="h3"></div><div class="square light" aria-label="a2"><span class="piece-fallback piece-white-fallback">♙</span></div><div class="square dark" aria-label="b2"><span class="piece-fallback piece-white-fallback">♙</span></div><div class="square light" aria-label="c2"><span class="piece-fallback piece-white-fallback">♙</span></div><div class="square dark" aria-label="d2"><span class="piece-fallback piece-white-fallback">♙</span></div><div class="square light" aria-label="e2"><span class="piece-fallback piece-white-fallback">♙</span></div><div class="square dark" aria-label="f2"><span class="piece-fallback piece-white-fallback">♙</span></div><div class="square light" aria-label="g2"><span class="piece-fallback piece-white-fallback">♙</span></div><div class="square dark" aria-label="h2"><span class="piece-fallback piece-white-fallback">♙</span></div><div class="square dark" aria-label="a1"><span class="piece-fallback piece-white-fallback">♖</span></div><div class="square light" aria-label="b1"><span class="piece-fallback piece-white-fallback">♘</span></div><div class="square dark" aria-label="c1"><span class="piece-fallback piece-white-fallback">♗</span></div><div class="square light" aria-label="d1"><span class="piece-fallback piece-white-fallback">♕</span></div><div class="square dark" aria-label="e1"><span class="piece-fallback piece-white-fallback">♔</span></div><div class="square light" aria-label="f1"><span class="piece-fallback piece-white-fallback">♗</span></div><div class="square dark" aria-label="g1"><span class="piece-fallback piece-white-fallback">♘</span></div><div class="square light" aria-label="h1"><span class="piece-fallback piece-white-fallback">♖</span></div></div><svg id="bestArrow" class="best-arrow" viewBox="0 0 800 800" preserveAspectRatio="none" aria-hidden="true"><defs><marker id="bestArrowHead" markerUnits="userSpaceOnUse" markerWidth="28" markerHeight="28" refX="24" refY="14" orient="auto"><path d="M0,0 L28,14 L0,28 L7,14 Z" fill="#ff765f"/></marker></defs><line id="bestArrowLine" x1="0" y1="0" x2="0" y2="0" stroke="#ff765f" stroke-width="7" stroke-linecap="round" marker-end="url(#bestArrowHead)" /></svg></div></div>
+ <div class="review-banner"><span class="review-icon" aria-hidden="true">🐈</span><div class="review-copy"><strong>Game Review · مراجعة المباراة</strong><p id="reviewComment">حمّل مباراة PGN ثم ابدأ التحليل لاكتشاف النقلات القوية والأخطاء</p></div><span class="review-grade" id="reviewBadge">جاهز</span><button type="button" id="focusReviewToggle" class="focus-toggle" aria-pressed="false" title="إظهار قسم مراجعة المباراة فقط">⛶ وضع التركيز</button></div><div class="board-stage"><div class="eval-column" id="evalColumn" aria-label="شريط أفضلية الأبيض والأسود"><span class="eval-top" id="evalBlack" aria-hidden="true">0.0</span><div class="eval-track"><div class="eval-black-fill" id="evalBlackFill"></div><div class="eval-white-fill" id="evalWhiteFill"></div><span class="eval-score" id="evalScore">0.0</span></div><span class="eval-bottom" id="evalWhite" aria-hidden="true">0.0</span></div><div class="board-wrap"><div id="board" class="board" aria-label="رقعة الشطرنج"><div class="square light" aria-label="a8"><span class="piece-fallback piece-red-fallback">♜</span></div><div class="square dark" aria-label="b8"><span class="piece-fallback piece-red-fallback">♞</span></div><div class="square light" aria-label="c8"><span class="piece-fallback piece-red-fallback">♝</span></div><div class="square dark" aria-label="d8"><span class="piece-fallback piece-red-fallback">♛</span></div><div class="square light" aria-label="e8"><span class="piece-fallback piece-red-fallback">♚</span></div><div class="square dark" aria-label="f8"><span class="piece-fallback piece-red-fallback">♝</span></div><div class="square light" aria-label="g8"><span class="piece-fallback piece-red-fallback">♞</span></div><div class="square dark" aria-label="h8"><span class="piece-fallback piece-red-fallback">♜</span></div><div class="square dark" aria-label="a7"><span class="piece-fallback piece-red-fallback">♟</span></div><div class="square light" aria-label="b7"><span class="piece-fallback piece-red-fallback">♟</span></div><div class="square dark" aria-label="c7"><span class="piece-fallback piece-red-fallback">♟</span></div><div class="square light" aria-label="d7"><span class="piece-fallback piece-red-fallback">♟</span></div><div class="square dark" aria-label="e7"><span class="piece-fallback piece-red-fallback">♟</span></div><div class="square light" aria-label="f7"><span class="piece-fallback piece-red-fallback">♟</span></div><div class="square dark" aria-label="g7"><span class="piece-fallback piece-red-fallback">♟</span></div><div class="square light" aria-label="h7"><span class="piece-fallback piece-red-fallback">♟</span></div><div class="square light" aria-label="a6"></div><div class="square dark" aria-label="b6"></div><div class="square light" aria-label="c6"></div><div class="square dark" aria-label="d6"></div><div class="square light" aria-label="e6"></div><div class="square dark" aria-label="f6"></div><div class="square light" aria-label="g6"></div><div class="square dark" aria-label="h6"></div><div class="square dark" aria-label="a5"></div><div class="square light" aria-label="b5"></div><div class="square dark" aria-label="c5"></div><div class="square light" aria-label="d5"></div><div class="square dark" aria-label="e5"></div><div class="square light" aria-label="f5"></div><div class="square dark" aria-label="g5"></div><div class="square light" aria-label="h5"></div><div class="square light" aria-label="a4"></div><div class="square dark" aria-label="b4"></div><div class="square light" aria-label="c4"></div><div class="square dark" aria-label="d4"></div><div class="square light" aria-label="e4"></div><div class="square dark" aria-label="f4"></div><div class="square light" aria-label="g4"></div><div class="square dark" aria-label="h4"></div><div class="square dark" aria-label="a3"></div><div class="square light" aria-label="b3"></div><div class="square dark" aria-label="c3"></div><div class="square light" aria-label="d3"></div><div class="square dark" aria-label="e3"></div><div class="square light" aria-label="f3"></div><div class="square dark" aria-label="g3"></div><div class="square light" aria-label="h3"></div><div class="square light" aria-label="a2"><span class="piece-fallback piece-white-fallback">♙</span></div><div class="square dark" aria-label="b2"><span class="piece-fallback piece-white-fallback">♙</span></div><div class="square light" aria-label="c2"><span class="piece-fallback piece-white-fallback">♙</span></div><div class="square dark" aria-label="d2"><span class="piece-fallback piece-white-fallback">♙</span></div><div class="square light" aria-label="e2"><span class="piece-fallback piece-white-fallback">♙</span></div><div class="square dark" aria-label="f2"><span class="piece-fallback piece-white-fallback">♙</span></div><div class="square light" aria-label="g2"><span class="piece-fallback piece-white-fallback">♙</span></div><div class="square dark" aria-label="h2"><span class="piece-fallback piece-white-fallback">♙</span></div><div class="square dark" aria-label="a1"><span class="piece-fallback piece-white-fallback">♖</span></div><div class="square light" aria-label="b1"><span class="piece-fallback piece-white-fallback">♘</span></div><div class="square dark" aria-label="c1"><span class="piece-fallback piece-white-fallback">♗</span></div><div class="square light" aria-label="d1"><span class="piece-fallback piece-white-fallback">♕</span></div><div class="square dark" aria-label="e1"><span class="piece-fallback piece-white-fallback">♔</span></div><div class="square light" aria-label="f1"><span class="piece-fallback piece-white-fallback">♗</span></div><div class="square dark" aria-label="g1"><span class="piece-fallback piece-white-fallback">♘</span></div><div class="square light" aria-label="h1"><span class="piece-fallback piece-white-fallback">♖</span></div></div><svg id="bestArrow" class="best-arrow" viewBox="0 0 800 800" preserveAspectRatio="none" aria-hidden="true"><defs><marker id="bestArrowHead1" markerUnits="userSpaceOnUse" markerWidth="28" markerHeight="28" refX="24" refY="14" orient="auto"><path d="M0,0 L28,14 L0,28 L7,14 Z" fill="#22c55e"/></marker><marker id="bestArrowHead2" markerUnits="userSpaceOnUse" markerWidth="28" markerHeight="28" refX="24" refY="14" orient="auto"><path d="M0,0 L28,14 L0,28 L7,14 Z" fill="#3b82f6"/></marker><marker id="bestArrowHead3" markerUnits="userSpaceOnUse" markerWidth="28" markerHeight="28" refX="24" refY="14" orient="auto"><path d="M0,0 L28,14 L0,28 L7,14 Z" fill="#f59e0b"/></marker></defs><line id="bestArrowLine1" class="best-arrow-line arrow-one" x1="0" y1="0" x2="0" y2="0" marker-end="url(#bestArrowHead1)"/><line id="bestArrowLine2" class="best-arrow-line arrow-two" x1="0" y1="0" x2="0" y2="0" marker-end="url(#bestArrowHead2)"/><line id="bestArrowLine3" class="best-arrow-line arrow-three" x1="0" y1="0" x2="0" y2="0" marker-end="url(#bestArrowHead3)"/></svg></div></div>
  <div class="board-tools">
   <button id="start" title="العودة للبداية">⏮ البداية</button><button id="prev">◀ السابق</button><button id="next">التالي ▶</button><button id="end">النهاية ⏭</button><button id="flipBoard" title="قلب اتجاه الرقعة">♟ قلب الرقعة</button>
  </div>
@@ -456,7 +469,8 @@ function render(){
  document.getElementById('next').disabled=cursor===history.length;document.getElementById('end').disabled=cursor===history.length;
 }
 let showBestArrow=false;
-let selectedVariationUci=null,selectedVariationFen=null;
+let selectedVariationUci=null,selectedVariationFen=null,selectedVariationList=[];
+let topMovesCacheFen=null,topMovesCache=[];
 
 function renderEvaluationGraph(){
  const line=document.getElementById('evalGraphLine'),area=document.getElementById('evalGraphArea'),marker=document.getElementById('evalGraphCurrent'),note=document.getElementById('evalGraphNote');
@@ -511,30 +525,41 @@ function updateReviewPanel(){
    else if(activeRect.right>timelineRect.right)timeline.scrollLeft+=activeRect.right-timelineRect.right;
   }
  }
- const arrow=document.getElementById('bestArrow'),line=document.getElementById('bestArrowLine');
- const best=(selectedVariationFen===game.fen()?selectedVariationUci:null)||(cursor>0?sfResults[cursor-1]?.bestUci:null);
- if(showBestArrow&&best&&best.length>=4){
-  const x1=((boardFlipped?7-(best.charCodeAt(0)-97):(best.charCodeAt(0)-97))*100)+50,y1=((boardFlipped?Number(best[1])-1:8-Number(best[1]))*100)+50,x2=((boardFlipped?7-(best.charCodeAt(2)-97):(best.charCodeAt(2)-97))*100)+50,y2=((boardFlipped?Number(best[3])-1:8-Number(best[3]))*100)+50;
-  line.setAttribute('x1',x1);line.setAttribute('y1',y1);line.setAttribute('x2',x2);line.setAttribute('y2',y2);arrow.classList.add('visible');
- }else arrow.classList.remove('visible');
+ const arrow=document.getElementById('bestArrow');
+ const arrowMoves=selectedVariationFen===game.fen()&&selectedVariationList.length?selectedVariationList:(selectedVariationFen===game.fen()&&selectedVariationUci?[{uci:selectedVariationUci}]:[]);
+ const fallbackBest=cursor>0?sfResults[cursor-1]?.bestUci:null;
+ const movesToDraw=showBestArrow?(arrowMoves.length?arrowMoves:(fallbackBest?[{uci:fallbackBest}]:[])):[];
+ const colors=['#22c55e','#3b82f6','#f59e0b'];let drawn=0;
+ for(let i=0;i<3;i++){
+  const line=document.getElementById('bestArrowLine'+(i+1)),move=movesToDraw[i]?.uci;
+  if(!move||move.length<4){line.setAttribute('opacity','0');continue}
+  const x1=((boardFlipped?7-(move.charCodeAt(0)-97):(move.charCodeAt(0)-97))*100)+50,y1=((boardFlipped?Number(move[1])-1:8-Number(move[1]))*100)+50,x2=((boardFlipped?7-(move.charCodeAt(2)-97):(move.charCodeAt(2)-97))*100)+50,y2=((boardFlipped?Number(move[3])-1:8-Number(move[3]))*100)+50;
+  line.setAttribute('x1',x1);line.setAttribute('y1',y1);line.setAttribute('x2',x2);line.setAttribute('y2',y2);line.setAttribute('stroke',colors[i]);line.setAttribute('opacity','1');drawn++;
+ }
+ arrow.classList.toggle('visible',drawn>0);
  document.getElementById('showBest').classList.toggle('active',showBestArrow);
  document.getElementById('showBest').textContent=showBestArrow?'↗ أفضل نقلة ظاهرة':'↗ أفضل نقلة';
  document.getElementById('showHint').disabled=!history.length;
- document.getElementById('showBest').disabled=!best;
+ document.getElementById('showBest').disabled=!history.length;
  document.getElementById('retryMove').disabled=cursor===0;
  updateMoveFilterUI();
 }
 document.getElementById('showHint').textContent='🙈 إخفاء التعليق';document.getElementById('showHint').onclick=()=>{const p=document.getElementById('reviewComment');const willShow=p.hidden;p.hidden=!p.hidden;document.getElementById('showHint').classList.toggle('active',willShow);document.getElementById('showHint').textContent=willShow?'🙈 إخفاء التعليق':'🐈 إظهار التعليق'};
-document.getElementById('showBest').onclick=()=>{
- const row=cursor>0?sfResults[cursor-1]:null;
- if(!row||!row.bestUci||row.bestUci.length<4){
-  document.getElementById('reviewComment').textContent='لا توجد أفضل نقلة محفوظة لهذه الوضعية بعد. شغّل تحليل Stockfish أو أعد تحليل هذه النقلة أولًا.';
-  return;
- }
- showBestArrow=true;
- updateReviewPanel();
- document.getElementById('showBest').textContent='↗ أفضل نقلة ظاهرة';
- document.getElementById('showBest').classList.add('active');
+document.getElementById('showBest').onclick=async()=>{
+ const button=document.getElementById('showBest'),fen=game.fen();
+ if(showBestArrow&&selectedVariationFen===fen){showBestArrow=false;updateReviewPanel();return;}
+ if(analysisBusy||aiRequestBusy)return;
+ analysisBusy=true;button.disabled=true;button.textContent='جارٍ حساب أفضل 3...';
+ engineStatus('حساب أفضل ثلاث نقلات — بحث سريع محدود بالوقت...');
+ try{
+  const variations=topMovesCacheFen===fen?topMovesCache:await calculateTopThree(fen);
+  if(!variations.length)throw new Error('لم يُرجع المحرك ثلاث نقلات صالحة في هذه الوضعية.');
+  selectedVariationFen=fen;selectedVariationList=variations;selectedVariationUci=variations[0].uci;showBestArrow=true;
+  updateReviewPanel();
+  document.getElementById('reviewComment').textContent='أفضل ثلاث نقلات في هذه الوضعية: '+variations.map((v,i)=>(i+1)+'. '+sanFromUci(fen,v.uci)+' ('+formatVariationScore(v.score)+')').join(' · ')+' — الأسهم: أخضر، أزرق، برتقالي.';
+  engineStatus('اكتمل حساب أفضل ثلاث نقلات.');
+ }catch(error){document.getElementById('reviewComment').textContent=error.message||'تعذّر حساب أفضل النقلات.';engineStatus('تعذّر حساب أفضل 3 نقلات.')}
+ finally{analysisBusy=false;button.disabled=false;button.textContent=showBestArrow?'↗ إخفاء الأسهم الثلاثة':'↗ أفضل 3 نقلات';}
 };
 document.getElementById('retryMove').onclick=()=>{if(cursor>0){showBestArrow=false;go(cursor-1);statusEl.textContent='عدت إلى الوضعية السابقة للنقلة لمراجعة اختيارك.'}};
 document.getElementById('nextReview').onclick=()=>{
@@ -639,25 +664,9 @@ function bootStockfish(){
   if(sfReady&&sfWorker){resolve();return}
   let settled=false,timeout=null,workerUrl=null;
   try{
-   engineStatus('جارٍ تنزيل محرك Stockfish المتوافق مع المتصفح...');
-   const sources=[
-    'https://cdn.jsdelivr.net/npm/stockfish@19.0.1/bin/stockfish-19-asm.js',
-    'https://unpkg.com/stockfish@19.0.1/bin/stockfish-19-asm.js'
-   ];
-   let source=null,lastError=null;
-   for(const url of sources){
-    try{
-     const response=await fetch(url,{mode:'cors',cache:'no-store'});
-     if(!response.ok)throw new Error('HTTP '+response.status);
-     source=await response.text();
-     if(!source||source.length<100000)throw new Error('ملف المحرك الذي تم تنزيله غير مكتمل');
-     break;
-    }catch(error){lastError=error}
-   }
-   if(!source)throw new Error('تعذّر تنزيل ملف محرك Stockfish: '+(lastError?.message||'NetworkError'));
-   // Stockfish's browser build is itself a Worker entry point. Fetch its source
-   // and launch that source as a Blob Worker; do not import it into a wrapper.
-   workerUrl=URL.createObjectURL(new Blob([source],{type:'text/javascript'}));
+   engineStatus('جارٍ تشغيل محرك Stockfish المحلي...');
+   // The engine is packaged inside the APK/site, so first launch does not depend on a CDN.
+   workerUrl=new URL('./engines/stockfish-19-asm.js',document.baseURI).href;
    sfWorker=new Worker(workerUrl);
    let sawUci=false;
    timeout=setTimeout(()=>{
@@ -754,14 +763,14 @@ function uciSearch(fen,depth,timeoutMs=120000){
   const fail=job.reject;job.reject=err=>{clearTimeout(job.timer);fail(err)};
  });
 }
-function uciMultiPvSearch(fen,depth,timeoutMs=180000){
+function uciMultiPvSearch(fen,depth,timeoutMs=180000,moveTimeMs=null){
  return new Promise((resolve,reject)=>{
   if(!sfWorker||!sfReady){reject(new Error("المحرك غير جاهز"));return}
   const job={multiPv:true,variations:{},score:0,scoreSeen:false,depth:0,pv:null,bestmove:null,resolve:()=>resolve(job),reject};
   sfCurrent=job;
   sfWorker.postMessage("setoption name MultiPV value 3");
   sfWorker.postMessage("position fen "+fen);
-  sfWorker.postMessage("go depth "+depth);
+  sfWorker.postMessage(Number.isFinite(moveTimeMs)?"go movetime "+Math.max(1000,moveTimeMs):"go depth "+depth);
   job.timer=setTimeout(()=>{if(sfCurrent===job){sfWorker.postMessage("stop");sfWorker.postMessage("setoption name MultiPV value 1");sfCurrent=null;reject(new Error("استغرق حساب أفضل 3 نقلات وقتًا طويلًا."))}},timeoutMs);
   const finish=job.resolve;job.resolve=()=>{clearTimeout(job.timer);sfWorker.postMessage("setoption name MultiPV value 1");finish()};
   const fail=job.reject;job.reject=err=>{clearTimeout(job.timer);sfWorker.postMessage("setoption name MultiPV value 1");fail(err)};
@@ -878,16 +887,20 @@ function pvToSan(fen,pv){
  try{const g=new Chess(fen),out=[];for(const u of pv.split(/\s+/).slice(0,5)){if(!/^[a-h][1-8][a-h][1-8][qrbn]?$/.test(u))break;const m=g.move({from:u.slice(0,2),to:u.slice(2,4),promotion:u.length>4?u[4]:'q'});if(!m)break;out.push(m.san)}return out.join(' ')}catch(e){return ''}
 }
 function updateEvaluationBar(){
- const positionEval=sfPositionEvals[cursor],track=document.getElementById('evalWhiteFill');
- if(!positionEval){track.style.height='50%';document.getElementById('evalBlackFill').style.height='50%';document.getElementById('evalWhite').textContent='—';document.getElementById('evalBlack').textContent='—';return}
+ const positionEval=sfPositionEvals[cursor],whiteFill=document.getElementById('evalWhiteFill'),blackFill=document.getElementById('evalBlackFill'),scoreLabel=document.getElementById('evalScore');
+ if(!positionEval||!Number.isFinite(positionEval.score)){
+  whiteFill.style.height='50%';blackFill.style.height='50%';scoreLabel.textContent='0.0';
+  document.getElementById('evalWhite').textContent='—';document.getElementById('evalBlack').textContent='—';return;
+ }
+ // Convert Stockfish's side-to-move score to a fixed White perspective, as in familiar chess analysis bars.
  const whiteScore=positionEval.score*(game.turn()==='w'?1:-1);
- const bounded=Math.max(-1000,Math.min(1000,whiteScore));
- const whiteShare=100/(1+Math.exp(-bounded/220));
- track.style.height=whiteShare+'%';document.getElementById('evalBlackFill').style.height=(100-whiteShare)+'%';
- const label=whiteScore>0?'+':'',shown=Math.abs(whiteScore)>=990?'±10':(whiteScore/100).toFixed(1);
- const value=whiteScore>0?label+shown:whiteScore<0?'-'+shown:'0.0';
- document.getElementById('evalWhite').textContent=whiteScore>0?value:'0.0';
- document.getElementById('evalBlack').textContent=whiteScore<0?value:'0.0';
+ const bounded=Math.max(-1200,Math.min(1200,whiteScore));
+ const whiteShare=100/(1+Math.exp(-bounded/190));
+ whiteFill.style.height=whiteShare+'%';blackFill.style.height=(100-whiteShare)+'%';
+ const abs=Math.abs(whiteScore),scoreText=abs>=99000?(whiteScore>0?'+M':'−M')+Math.max(1,Math.round((100000-abs)/100)):(whiteScore>0?'+':whiteScore<0?'−':'')+(abs/100).toFixed(1);
+ scoreLabel.textContent=scoreText;
+ document.getElementById('evalWhite').textContent=whiteScore>0?scoreText:'—';
+ document.getElementById('evalBlack').textContent=whiteScore<0?scoreText:'—';
 }
 function sanFromUci(fen,uci){
  if(!uci||uci==='(none)'||uci==='0000')return '—';
@@ -1035,30 +1048,34 @@ document.getElementById('reanalyzeMove').addEventListener('click',reanalyzeCurre
 const topMovesButton=document.getElementById("analyzeTopMoves");
 const topMovesResult=document.getElementById("topMovesResult");
 function formatVariationScore(score){if(!Number.isFinite(score))return "—";if(Math.abs(score)>=99000)return score>0?"فوز قسري":"خسارة قسرية";return (score>0?"+":"")+(score/100).toFixed(2)}
-function showTopMoveArrow(uci,fen){selectedVariationUci=uci;selectedVariationFen=fen;showBestArrow=true;updateReviewPanel();}
+async function calculateTopThree(fen){
+ await bootStockfish();
+ // Fixed five-second search budget keeps MultiPV responsive on phones.
+ const result=await uciMultiPvSearch(fen,12,11000,5000);
+ const variations=(result.variationList||[]).filter(v=>v.pv).slice(0,3).map(v=>({uci:v.pv.trim().split(/\s+/)[0],pv:v.pv,score:v.score,depth:v.depth})).filter(v=>v.uci&&v.uci.length>=4);
+ topMovesCacheFen=fen;topMovesCache=variations;
+ return variations;
+}
+function showTopMoveArrow(uci,fen){selectedVariationUci=uci;selectedVariationList=[{uci}];selectedVariationFen=fen;showBestArrow=true;updateReviewPanel();}
 async function analyzeTopMoves(){
- if(analysisBusy)return;
- const fen=game.fen();
- analysisBusy=true;topMovesButton.disabled=true;topMovesResult.textContent="جارٍ حساب أفضل ثلاثة اختيارات...";
+ if(analysisBusy||aiRequestBusy)return;
+ const fen=game.fen();analysisBusy=true;topMovesButton.disabled=true;topMovesResult.textContent="جارٍ حساب أفضل ثلاثة اختيارات (حتى 5 ثوانٍ)...";
  try{
-  engineStatus("Stockfish يحسب أفضل 3 نقلات للوضعية الحالية...");await bootStockfish();
-  const depth=Math.min(16,Math.max(12,cursor>0&&sfResults[cursor-1]?sfResults[cursor-1].depth:12));
-  const result=await uciMultiPvSearch(fen,depth,180000);
-  const variations=(result.variationList||[]).filter(v=>v.pv).slice(0,3);
+  const variations=topMovesCacheFen===fen?topMovesCache:await calculateTopThree(fen);
   if(!variations.length)throw new Error("لم يُرجع المحرك خطوطًا بديلة. أعد المحاولة.");
   topMovesResult.replaceChildren();
   variations.forEach((v,i)=>{
-   const uci=v.pv.split(/\s+/)[0],san=sanFromUci(fen,uci),line=pvToSan(fen,v.pv);
+   const san=sanFromUci(fen,v.uci),line=pvToSan(fen,v.pv);
    const row=document.createElement("div");row.className="top-move-row";
    const main=document.createElement("div");main.className="top-move-main";
    const title=document.createElement("strong");title.textContent=(i+1)+". "+san+"  ·  "+formatVariationScore(v.score);
    const sub=document.createElement("small");sub.textContent="عمق "+v.depth+" · الخط: "+(line||san);
    main.append(title,sub);
-   const button=document.createElement("button");button.type="button";button.textContent="عرض السهم";button.addEventListener("click",()=>showTopMoveArrow(uci,fen));
+   const button=document.createElement("button");button.type="button";button.textContent="عرض السهم";button.addEventListener("click",()=>showTopMoveArrow(v.uci,fen));
    row.append(main,button);topMovesResult.append(row);
   });
   if(variations.length<3){const note=document.createElement("p");note.className="note";note.textContent="أعاد المحرك "+variations.length+" اختيارًا فقط في هذه الوضعية.";topMovesResult.append(note)}
-  engineStatus("اكتمل حساب أفضل النقلات الثلاث بعمق "+depth+".");
+  engineStatus("اكتمل حساب أفضل النقلات الثلاث ضمن ميزانية زمنية قصيرة.");
  }catch(error){topMovesResult.textContent=error.message||"تعذّر حساب أفضل النقلات.";engineStatus("تعذّر حساب أفضل 3 نقلات.")}
  finally{analysisBusy=false;topMovesButton.disabled=false}
 }
@@ -1172,14 +1189,25 @@ async function runAiTask(task,payload,target,button){
   guard();
  }catch(error){target.textContent=error.message||'تعذّر بدء المهمة.';aiRequestBusy=false;button.disabled=false}
 }
-let coachFen=null,coachTurn=null;
+let coachFen=null,coachTurn=null,coachAttempts=0,coachTargetIndex=-1;
 document.getElementById('coachStart').addEventListener('click',()=>{
- if(!history.length){document.getElementById('coachResult').textContent='حمّل مباراة PGN أولًا.';return}
- coachFen=game.fen();coachTurn=game.turn();
+ const output=document.getElementById('coachResult');
+ if(!history.length){output.textContent='حمّل مباراة PGN أولًا.';return}
+ let target=-1;
+ // Prefer the currently selected mistake; otherwise use the nearest discovered mistake.
+ for(let i=Math.min(cursor-1,sfResults.length-1);i>=0;i--){if(sfResults[i]&&sfResults[i].loss>40){target=i;break}}
+ if(target<0){for(let i=Math.max(0,cursor);i<sfResults.length;i++){if(sfResults[i]&&sfResults[i].loss>40){target=i;break}}}
+ if(target<0){for(let i=sfResults.length-1;i>=0;i--){if(sfResults[i]&&sfResults[i].loss>40){target=i;break}}}
+ if(target<0){output.textContent='لم أجد نقلة مصنفة كغير دقيقة أو خطأ أو خطأ فادح بعد. حلّل المباراة أولًا، ثم اختر نقلة مشكوكًا فيها.';return}
+ coachTargetIndex=target;
+ // Move the board to the position BEFORE the selected mistake, so the same side can find a better move.
+ go(target);
+ coachFen=game.fen();coachTurn=game.turn();coachAttempts=0;
+ const mistake=history[target],row=sfResults[target];
  document.getElementById('coachPanel').hidden=false;
  document.getElementById('coachMoveInput').value='';
- document.getElementById('coachPrompt').textContent='الدور الآن على '+(coachTurn==='w'?'الأبيض':'الأسود')+'. ابحث عن أفضل نقلة في هذه الوضعية وأدخلها بصيغة SAN. لن أظهر الحل قبل إجابتك.';
- document.getElementById('coachResult').textContent='التمرين جاهز. فكّر في التهديدات والقطع غير المحمية قبل الإجابة.';
+ document.getElementById('coachPrompt').textContent='وجدت نقلة '+mistake.san+' المصنفة «'+row.label+'». أعد الرقعة إلى ما قبلها: دور '+(coachTurn==='w'?'الأبيض':'الأسود')+'. حاول إيجاد بديل أفضل. لن أكشف الحل في محاولتك الأولى.';
+ output.textContent='ابدأ بفحص كشوف الخصم وأخذه وتهديداته، ثم ابحث عن القطعة أو المربع الذي يحتاج إلى تحسين.';
  document.getElementById('coachMoveInput').focus();
 });
 document.getElementById('coachHint').addEventListener('click',async()=>{
@@ -1214,7 +1242,8 @@ document.getElementById('coachSubmit').addEventListener('click',async()=>{
   const whiteBest=bestEval.score*(coachTurn==='w'?1:-1);
   const whiteCandidate=candidateEval.score*(attempt.turn()==='w'?1:-1);
   const loss=Math.max(0,Math.round(coachTurn==='w'?whiteBest-whiteCandidate:whiteCandidate-whiteBest));
-  const payload={fen_before:coachFen,fen_after:attempt.fen(),side:coachTurn==='w'?'الأبيض':'الأسود',played_move:move.san,candidate_move:move.san,candidate_loss_cp:loss,best_move:sanFromUci(coachFen,bestEval.bestmove),best_line:pvToSan(coachFen,bestEval.pv),score_cp:bestEval.score,depth,level:document.getElementById('aiLevel').value};
+  coachAttempts++;
+  const payload={fen_before:coachFen,fen_after:attempt.fen(),side:coachTurn==='w'?'الأبيض':'الأسود',played_move:history[coachTargetIndex]?.san||'',candidate_move:move.san,candidate_loss_cp:loss,coach_attempt_count:coachAttempts,best_move:sanFromUci(coachFen,bestEval.bestmove),best_line:pvToSan(coachFen,bestEval.pv),score_cp:bestEval.score,depth,level:document.getElementById('aiLevel').value};
   analysisBusy=false;
   runAiTask('coach',payload,output,button);
  }catch(error){output.textContent=error.message||'تعذّر تقييم المحاولة.'}

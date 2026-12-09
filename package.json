@@ -11,7 +11,8 @@
   },
   "dependencies": {
     "@capacitor/android": "^7.4.3",
-    "@capacitor/core": "^7.4.3"
+    "@capacitor/core": "^7.4.3",
+    "stockfish": "19.0.1"
   },
   "devDependencies": {
     "@capacitor/cli": "^7.4.3"
