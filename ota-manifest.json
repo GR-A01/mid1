@@ -1,0 +1,100 @@
+{
+  "version": "364377528876bb8676dcfe8330c22bec3fcdcd41",
+  "files": [
+    {
+      "path": "index.html",
+      "sha256": "48a4026beb2b65d46ca1e83c316c51a3e4130fae81bfc66a57332db421687265",
+      "contentType": "text/html; charset=utf-8"
+    },
+    {
+      "path": "ai-worker.js",
+      "sha256": "a64832b937b0e797aa5ec1ae65c939e9047c71ed670d93f1c3c7fc9086949831",
+      "contentType": "text/javascript; charset=utf-8"
+    },
+    {
+      "path": "manifest.json",
+      "sha256": "29b0e2c9dcc5f5c5c89aa7bfb30a7fc649d84e19bc52841c6bd5131975f6e767",
+      "contentType": "application/json; charset=utf-8"
+    },
+    {
+      "path": "pieces/cburnett/ATTRIBUTION.txt",
+      "sha256": "1c1dfc35fe05add6fcca1bd8e78d6cadfe25e531ad786eb25b63355e185ecc96",
+      "contentType": "application/octet-stream"
+    },
+    {
+      "path": "pieces/cburnett/bB.svg",
+      "sha256": "e63d94b6cb1b95ec9a15a7db24b81f74f69e5dafd13913f6a6c7837e97eb1bdc",
+      "contentType": "image/svg+xml"
+    },
+    {
+      "path": "pieces/cburnett/bK.svg",
+      "sha256": "e844ff7d52f02b46d524c45cb67efe6664b508db7f7e4306f6d770621271c1f8",
+      "contentType": "image/svg+xml"
+    },
+    {
+      "path": "pieces/cburnett/bN.svg",
+      "sha256": "39ac2ab66c3307f931793a8ec7a612dce35a644686c3e19237b715958b9a87cb",
+      "contentType": "image/svg+xml"
+    },
+    {
+      "path": "pieces/cburnett/bP.svg",
+      "sha256": "eaa7d917cadcf930a8e73055dd09b06c701c4acf9cd6017975b9c3595c28d254",
+      "contentType": "image/svg+xml"
+    },
+    {
+      "path": "pieces/cburnett/bQ.svg",
+      "sha256": "35c5b5949409e8c48f10c0286a87e8ada43af8b1b0b61b137a69061a9004c2a0",
+      "contentType": "image/svg+xml"
+    },
+    {
+      "path": "pieces/cburnett/bR.svg",
+      "sha256": "e4b3b051098f667884e9ce3fde52d241b1695d1aa2d765dfa11e9698628cd749",
+      "contentType": "image/svg+xml"
+    },
+    {
+      "path": "pieces/cburnett/wB.svg",
+      "sha256": "a9eec77cc67ff9a402add982d9d3b39ac3a20f5488fe3d21b7ec616eb2a0d9b8",
+      "contentType": "image/svg+xml"
+    },
+    {
+      "path": "pieces/cburnett/wK.svg",
+      "sha256": "261932a3c1c03994172b8d7580bad388438922c9ae534f93ed110b4eb4ba76d1",
+      "contentType": "image/svg+xml"
+    },
+    {
+      "path": "pieces/cburnett/wN.svg",
+      "sha256": "620921f74c0835474c8e572e19acae8eacbcf5506e83c89a4d0be1878a7a3e5a",
+      "contentType": "image/svg+xml"
+    },
+    {
+      "path": "pieces/cburnett/wP.svg",
+      "sha256": "7a9dab3ecb6d72e944cf958f3af288d30f7dcf1eda9434261702b9a18272c3f0",
+      "contentType": "image/svg+xml"
+    },
+    {
+      "path": "pieces/cburnett/wQ.svg",
+      "sha256": "28f390944381fbc18f0b3bb84812e7356e333b38bc42fe90cc61a260352c12d4",
+      "contentType": "image/svg+xml"
+    },
+    {
+      "path": "pieces/cburnett/wR.svg",
+      "sha256": "69eaa7fd9fe6b930af8dab27a69ed904de60e6444ec9968ebd671912beb0b5ca",
+      "contentType": "image/svg+xml"
+    },
+    {
+      "path": "engines/berserk/LICENSE",
+      "sha256": "6b0382b16279f26ff69014300541967a356a666eb0b91b422f6862f6b7dad17e",
+      "contentType": "application/octet-stream"
+    },
+    {
+      "path": "engines/berserk/berserk.js",
+      "sha256": "77ed1d70e2b13180255162f76517b77c9907747e98f1fdd5338616429633361b",
+      "contentType": "text/javascript; charset=utf-8"
+    },
+    {
+      "path": "engines/berserk/worker.js",
+      "sha256": "c08a7ff6807e024378b0f5bafb4237d899b9346ff4a2a6910b9c5a0005128623",
+      "contentType": "text/javascript; charset=utf-8"
+    }
+  ]
+}
