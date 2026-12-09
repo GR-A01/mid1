@@ -664,25 +664,9 @@ function bootStockfish(){
   if(sfReady&&sfWorker){resolve();return}
   let settled=false,timeout=null,workerUrl=null;
   try{
-   engineStatus('جارٍ تنزيل محرك Stockfish المتوافق مع المتصفح...');
-   const sources=[
-    'https://cdn.jsdelivr.net/npm/stockfish@19.0.1/bin/stockfish-19-asm.js',
-    'https://unpkg.com/stockfish@19.0.1/bin/stockfish-19-asm.js'
-   ];
-   let source=null,lastError=null;
-   for(const url of sources){
-    try{
-     const response=await fetch(url,{mode:'cors',cache:'no-store'});
-     if(!response.ok)throw new Error('HTTP '+response.status);
-     source=await response.text();
-     if(!source||source.length<100000)throw new Error('ملف المحرك الذي تم تنزيله غير مكتمل');
-     break;
-    }catch(error){lastError=error}
-   }
-   if(!source)throw new Error('تعذّر تنزيل ملف محرك Stockfish: '+(lastError?.message||'NetworkError'));
-   // Stockfish's browser build is itself a Worker entry point. Fetch its source
-   // and launch that source as a Blob Worker; do not import it into a wrapper.
-   workerUrl=URL.createObjectURL(new Blob([source],{type:'text/javascript'}));
+   engineStatus('جارٍ تشغيل محرك Stockfish المحلي...');
+   // The engine is packaged inside the APK/site, so first launch does not depend on a CDN.
+   workerUrl=new URL('./engines/stockfish-19-asm.js',document.baseURI).href;
    sfWorker=new Worker(workerUrl);
    let sawUci=false;
    timeout=setTimeout(()=>{
