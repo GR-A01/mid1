@@ -151,3 +151,5 @@ jobs:
           path: npm-audit-final.json
           if-no-files-found: warn
           retention-days: 14
+
+# benchmark runner line-framing fix
