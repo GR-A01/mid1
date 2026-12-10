@@ -23,7 +23,7 @@ function runOne(threads, fen, label) {
     const child = spawn(binary, [], { stdio: ['pipe', 'pipe', 'pipe'] });
     let buffer = '', ready = false, started = false, finished = false, last = null, stderr = '';
     const timeout = setTimeout(() => { child.kill('SIGKILL'); reject(new Error(`Timeout: ${label}, Threads=${threads}`)); }, 180000);
-    const send = command => child.stdin.write(command + '\\n');
+    const send = command => child.stdin.write(command + '\n');
     const finish = result => {
       if (finished) return;
       finished = true; clearTimeout(timeout); child.kill();
@@ -32,7 +32,7 @@ function runOne(threads, fen, label) {
     child.stderr.on('data', chunk => { stderr += chunk.toString(); });
     child.stdout.on('data', chunk => {
       buffer += chunk.toString();
-      const lines = buffer.split(/\\r?\\n/); buffer = lines.pop() || '';
+      const lines = buffer.split(/\r?\n/); buffer = lines.pop() || '';
       for (const line of lines) {
         if (line === 'uciok' && !ready) {
           ready = true;
@@ -45,13 +45,13 @@ function runOne(threads, fen, label) {
           send(`position fen ${fen}`);
           send(`go depth ${depth}`);
         } else if (line.startsWith('info depth ')) {
-          const d = Number(line.match(/\\bdepth (\\d+)/)?.[1] || 0);
-          const nodes = Number(line.match(/\\bnodes (\\d+)/)?.[1] || 0);
-          const time = Number(line.match(/\\btime (\\d+)/)?.[1] || 0);
-          const nps = Number(line.match(/\\bnps (\\d+)/)?.[1] || 0);
+          const d = Number(line.match(/\bdepth (\d+)/)?.[1] || 0);
+          const nodes = Number(line.match(/\bnodes (\d+)/)?.[1] || 0);
+          const time = Number(line.match(/\btime (\d+)/)?.[1] || 0);
+          const nps = Number(line.match(/\bnps (\d+)/)?.[1] || 0);
           if (d) last = { depth: d, nodes, timeMs: time, nps };
         } else if (line.startsWith('bestmove ')) {
-          finish({ label, threads, ...last, bestmove: line.split(/\\s+/)[1] });
+          finish({ label, threads, ...last, bestmove: line.split(/\s+/)[1] });
         }
       }
     });
@@ -69,7 +69,7 @@ for (const threads of threadOptions) {
     const result = await runOne(threads, fen, label);
     if (!result.depth || result.depth < depth) throw new Error(`Incomplete depth for ${label}, Threads=${threads}: ${JSON.stringify(result)}`);
     results.push(result);
-    process.stdout.write(`Threads=${threads} ${label}: depth ${result.depth}, ${result.nps} n/s, ${result.timeMs} ms\\n`);
+    process.stdout.write(`Threads=${threads} ${label}: depth ${result.depth}, ${result.nps} n/s, ${result.timeMs} ms\n`);
   }
 }
 const summary = threadOptions.map(threads => {
@@ -109,6 +109,6 @@ const markdown = [
   '',
   '> CI results measure the GitHub runner, not the user’s Android phone. Use this as a reproducible engine/build baseline, not as a claim about handset performance.',
   ''
-].join('\\n');
+].join('\n');
 await writeFile('benchmark-results/README.md', markdown);
 console.log(markdown);
