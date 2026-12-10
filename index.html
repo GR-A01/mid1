@@ -634,7 +634,8 @@ function getEngineSettings(){
  const hashChoice=Number(document.getElementById('engineHash')?.value||0);
  // Android WebView often hides deviceMemory; use the visible CPU count instead
  // of incorrectly assuming every such phone has only 4 GB RAM.
- const autoThreads=memory===null?Math.max(1,Math.min(4,cores-1)):Math.max(1,Math.min(4,cores-1,memory<=2?1:memory<=4?2:memory<=8?3:4));
+ // Reserve a logical CPU for Android/WebView. On 4-core devices, 2 threads favor lower end-to-end latency, matching the CI timing baseline.
+ const autoThreads=memory!==null&&memory<=2?1:cores<=2?1:cores<=4?2:memory!==null&&memory<=4?2:Math.max(2,Math.min(4,cores-1,memory!==null&&memory<=8?3:4));
  const threads=threadChoice||autoThreads;
  const memoryCap=memory===null?128:memory<=2?64:memory<=4?128:memory<=8?256:512;
  const autoHash=memory===null?128:memory<=2?32:memory<=4?64:memory<=8?128:256;
@@ -656,8 +657,8 @@ function updateEngineSettingsNote(){
  if(note){
   const depthText='العمق الأساسي '+cfg.baseDepth+'، وتدقيق الأخطاء '+cfg.refineDepth;
   note.textContent=native
-   ?'إعدادات التحليل القادمة: '+depthText+'؛ '+cfg.threads+' نواة؛ وذاكرة Hash بحجم '+cfg.hashMb+' MB. تُطبّق هذه القيم عند بدء التحليل الأصلي، ويُعاد تدقيق النقلات التي يتجاوز فقدها 0.90 بعمق التدقيق.'
-   :'إعدادات العمق فعّالة: '+depthText+'. يعمل محرك المتصفح بخيط واحد وبذاكرة ثابتة؛ تحكم الأنوية وHash متاح فقط في تطبيق Android الأصلي، ولا نعرضهما كإعدادين فعّالين في المتصفح.';
+   ?'إعدادات التحليل القادمة: '+depthText+'؛ '+cfg.threads+' نواة؛ وذاكرة Hash بحجم '+cfg.hashMb+' MB. الوضع التلقائي يوازن بين الاستجابة والذاكرة، وتُحفظ التحليلات المتطابقة محليًا لإعادة استخدامها بعد إغلاق التطبيق.'
+   :'إعدادات العمق فعّالة: '+depthText+'. يعمل محرك المتصفح بخيط واحد وبذاكرة ثابتة؛ تُحفظ التحليلات المتطابقة محليًا لإعادة استخدامها، بينما تحكم الأنوية وHash متاح فقط في تطبيق Android الأصلي.';
  }
 }
 ['engineThreads','engineHash','engineBaseDepth','engineRefineDepth'].forEach(id=>document.getElementById(id)?.addEventListener('change',updateEngineSettingsNote));
@@ -729,6 +730,7 @@ function bootStockfish(){
       const finished=sfCurrent;
       finished.bestmove=line.match(/\bbestmove\s+(\S+)/)?.[1]||null;
       if(finished.multiPv)finished.variationList=Object.keys(finished.variations||{}).map(Number).sort((a,b)=>a-b).map(k=>finished.variations[k]);
+      else if(finished.fen&&finished.bestmove)cacheAnalysisResult(finished.fen,finished.requestedDepth,{score:finished.score,depth:finished.depth,pv:finished.pv,bestmove:finished.bestmove});
       sfCurrent=null;
       if(!finished.scoreSeen||!finished.bestmove){
        finished.reject(new Error('وصل رد المحرك دون تقييم أو أفضل نقلة؛ أعد المحاولة.'));
@@ -760,7 +762,9 @@ function bootStockfish(){
 function uciSearch(fen,depth,timeoutMs=120000){
  return new Promise((resolve,reject)=>{
   if(!sfWorker||!sfReady){reject(new Error('المحرك غير جاهز'));return}
-  const job={score:0,scoreSeen:false,depth:0,pv:null,bestmove:null,resolve:()=>resolve(job),reject};
+  const cached=getCachedAnalysisResult(fen,depth);
+  if(cached){resolve({...cached,cached:true});return}
+  const job={fen,requestedDepth:depth,score:0,scoreSeen:false,depth:0,pv:null,bestmove:null,resolve:()=>resolve(job),reject};
   sfCurrent=job;sfWorker.postMessage('position fen '+fen);sfWorker.postMessage('go depth '+depth);
   job.timer=setTimeout(()=>{if(sfCurrent===job){sfWorker.postMessage('stop');sfCurrent=null;reject(new Error('استغرق التحليل وقتًا أطول من المتوقع'))}},timeoutMs);
   const finish=job.resolve;job.resolve=()=>{clearTimeout(job.timer);finish()};
@@ -913,11 +917,21 @@ function sanFromUci(fen,uci){
 // Reuse exact-position evaluations at the same depth; FEN includes side to move,
  // castling rights and en-passant state, so only truly identical positions are reused.
 const analysisFenCache=new Map();
+const ANALYSIS_CACHE_KEY='kashaff.stockfish.analysis.v2';
+(function restoreAnalysisCache(){
+ try{
+  const saved=JSON.parse(localStorage.getItem(ANALYSIS_CACHE_KEY)||'[]');
+  if(Array.isArray(saved))saved.slice(-300).forEach(entry=>{
+   if(entry&&typeof entry.key==='string'&&entry.result&&typeof entry.result.bestmove==='string'&&Number.isFinite(Number(entry.result.score)))analysisFenCache.set(entry.key,entry.result);
+  });
+ }catch(error){console.warn('تعذرت استعادة ذاكرة التحليل المحفوظة:',error)}
+})();
 function cacheAnalysisResult(fen,depth,result){
- const key=depth+'|'+fen;
- analysisFenCache.set(key,result);
- // Bound memory use during very long sessions.
- if(analysisFenCache.size>5000)analysisFenCache.delete(analysisFenCache.keys().next().value);
+ if(!result||!result.bestmove||!Number.isFinite(Number(result.score)))return;
+ const key=depth+'|'+fen;analysisFenCache.delete(key);analysisFenCache.set(key,result);
+ // Keep a bounded persistent LRU cache across app restarts.
+ while(analysisFenCache.size>300)analysisFenCache.delete(analysisFenCache.keys().next().value);
+ try{localStorage.setItem(ANALYSIS_CACHE_KEY,JSON.stringify([...analysisFenCache].map(([key,value])=>({key,result:value}))))}catch(error){}
 }
 function getCachedAnalysisResult(fen,depth){return analysisFenCache.get(depth+'|'+fen)||null}
 async function runNativeStockfishBatch(fens,depth,stageLabel){
