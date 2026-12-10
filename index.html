@@ -628,12 +628,16 @@ const ENGINE_BASE='https://unpkg.com/stockfish@19.0.1/bin/';
 function engineStatus(t){document.getElementById('engineStatus').textContent=t}
 function setProgress(done,total){document.getElementById('progressBar').style.width=(total?Math.round(done/total*100):0)+'%'}
 function getEngineSettings(){
- const memory=Number(navigator.deviceMemory)||4,cores=Number(navigator.hardwareConcurrency)||2;
+ const reportedMemory=Number(navigator.deviceMemory),memory=Number.isFinite(reportedMemory)&&reportedMemory>0?reportedMemory:null;
+ const cores=Math.max(1,Number(navigator.hardwareConcurrency)||2);
  const threadChoice=Number(document.getElementById('engineThreads')?.value||0);
  const hashChoice=Number(document.getElementById('engineHash')?.value||0);
- const threads=threadChoice||Math.max(1,Math.min(4,cores-1,memory<=4?2:4));
- const memoryCap=memory<=2?64:memory<=4?128:memory<=8?256:512;
- const autoHash=memory<=2?32:memory<=4?64:memory<=8?128:256;
+ // Android WebView often hides deviceMemory; use the visible CPU count instead
+ // of incorrectly assuming every such phone has only 4 GB RAM.
+ const autoThreads=memory===null?Math.max(1,Math.min(4,cores-1)):Math.max(1,Math.min(4,cores-1,memory<=2?1:memory<=4?2:memory<=8?3:4));
+ const threads=threadChoice||autoThreads;
+ const memoryCap=memory===null?128:memory<=2?64:memory<=4?128:memory<=8?256:512;
+ const autoHash=memory===null?128:memory<=2?32:memory<=4?64:memory<=8?128:256;
  const hashMb=Math.min(memoryCap,hashChoice||autoHash);
  return {threads:Math.max(1,Math.min(4,threads)),hashMb:Math.max(16,hashMb),baseDepth:Number(document.getElementById('engineBaseDepth')?.value||12),refineDepth:Number(document.getElementById('engineRefineDepth')?.value||16)};
 }
