@@ -1,4 +1,5 @@
 name: Build KASHAFF Android APK
+# Trigger adaptive Stockfish and persistent-cache update build
 
 concurrency:
   group: kashaff-android-apk
