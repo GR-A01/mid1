@@ -906,21 +906,44 @@ function sanFromUci(fen,uci){
  if(!uci||uci==='(none)'||uci==='0000')return '—';
  try{const g=new Chess(fen);const m=g.move({from:uci.slice(0,2),to:uci.slice(2,4),promotion:uci.length>4?uci[4]:'q'});return m?m.san:uci}catch(e){return uci}
 }
+// Reuse exact-position evaluations at the same depth; FEN includes side to move,
+ // castling rights and en-passant state, so only truly identical positions are reused.
+const analysisFenCache=new Map();
+function cacheAnalysisResult(fen,depth,result){
+ const key=depth+'|'+fen;
+ analysisFenCache.set(key,result);
+ // Bound memory use during very long sessions.
+ if(analysisFenCache.size>5000)analysisFenCache.delete(analysisFenCache.keys().next().value);
+}
+function getCachedAnalysisResult(fen,depth){return analysisFenCache.get(depth+'|'+fen)||null}
 async function runNativeStockfishBatch(fens,depth,stageLabel){
  const plugin=window.Capacitor?.Plugins?.KashaffBackground;
  if(!plugin?.startAnalysis||!plugin?.status)return null;
- const cfg=getEngineSettings();await plugin.startAnalysis({fens,depth,threads:cfg.threads,hashMb:cfg.hashMb});
+ const unique=[],seen=new Set(),positions=[];
+ fens.forEach(fen=>{
+  const cached=getCachedAnalysisResult(fen,depth);
+  if(cached){positions.push({cached});return}
+  if(!seen.has(fen)){seen.add(fen);unique.push(fen)}
+  positions.push({fen});
+ });
+ if(!unique.length)return positions.map(item=>item.cached);
+ const cfg=getEngineSettings();
+ await plugin.startAnalysis({fens:unique,depth,threads:cfg.threads,hashMb:cfg.hashMb});
  let status;
  while(true){
   if(analysisCancelled){await plugin.stop();throw new Error('أوقف المستخدم التحليل.')}
   status=await plugin.status();
   const rows=JSON.parse(status.results||'[]');
-  setProgress(Number(status.index)||0,Number(status.total)||fens.length);
-  engineStatus(stageLabel+' — '+(status.index||0)+' من '+(status.total||fens.length)+' وضعية');
+  setProgress(Number(status.index)||0,Number(status.total)||unique.length);
+  engineStatus(stageLabel+' — '+(status.index||0)+' من '+(status.total||unique.length)+' وضعية فريدة');
   if(status.error)throw new Error(status.error);
-  if(status.done)return rows;
-  if(!status.running&&rows.length<fens.length)throw new Error('توقف محرك Stockfish الأصلي قبل إكمال جميع الوضعيات.');
-  await new Promise(resolve=>setTimeout(resolve,900));
+  if(status.done){
+   const byFen=new Map();
+   unique.forEach((fen,index)=>{const result=rows[index];if(result){byFen.set(fen,result);cacheAnalysisResult(fen,depth,result)}});
+   return positions.map(item=>item.cached||byFen.get(item.fen));
+  }
+  if(!status.running&&rows.length<unique.length)throw new Error('توقف محرك Stockfish الأصلي قبل إكمال جميع الوضعيات.');
+  await new Promise(resolve=>setTimeout(resolve,250));
  }
 }
 async function startNativeAnalysisService(){
@@ -981,7 +1004,10 @@ async function analyzeGame(){
   else{
    for(let i=0;i<fens.length;i++){
     if(analysisCancelled)throw new Error('أوقف المستخدم التحليل.');
-    evals.push(await uciSearch(fens[i],engineCfg.baseDepth));
+    const cached=getCachedAnalysisResult(fens[i],engineCfg.baseDepth);
+    const result=cached||await uciSearch(fens[i],engineCfg.baseDepth);
+    if(!cached)cacheAnalysisResult(fens[i],engineCfg.baseDepth,result);
+    evals.push(result);
     if(analysisCancelled)throw new Error('أوقف المستخدم التحليل.');
     setProgress(i+1,fens.length);
     engineStatus('المرحلة 1/2: تحليل سريع '+(i+1)+' من '+fens.length+' — عمق '+engineCfg.baseDepth);
@@ -995,7 +1021,18 @@ async function analyzeGame(){
    const positions=[...mediumPositions];
    const nativeRefine=await runNativeStockfishBatch(positions.map(position=>fens[position]),engineCfg.refineDepth,'المرحلة 2/2 — تدقيق النقلات غير الدقيقة');
    if(nativeRefine){positions.forEach((position,index)=>{evals[position]=nativeRefine[index]});}
-   else await runStage(mediumPositions,engineCfg.refineDepth,2,fens.length);
+   else {
+    let completed=0;
+    for(const position of mediumPositions){
+     if(analysisCancelled)throw new Error('أوقف المستخدم التحليل.');
+     const cached=getCachedAnalysisResult(fens[position],engineCfg.refineDepth);
+     const result=cached||await uciSearch(fens[position],engineCfg.refineDepth);
+     if(!cached)cacheAnalysisResult(fens[position],engineCfg.refineDepth,result);
+     evals[position]=result;completed++;
+     setProgress(fens.length+completed,fens.length+mediumPositions.size);
+     engineStatus('المرحلة 2/2: تدقيق '+completed+' من '+mediumPositions.size+' وضعية — عمق '+engineCfg.refineDepth);
+    }
+   }
    rows=buildRows();
   }
   sfResults=rows;sfPositionEvals=evals.slice();render();
